@@ -1,8 +1,16 @@
 // ====================================================
-// MODUL 2: NILAI SUMATIF (FULL SPREADSHEET VIEW)
+// MODUL 2: NILAI SUMATIF (FULL SPREADSHEET + MULTI-SELECT)
 // ====================================================
 const SUMATIF_TP_KEYS = ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6'];
 const DIRTY_SUMATIF_BLOCKS = new Set();
+
+// State Seleksi Blok Sel Ala Spreadsheet
+const SUMATIF_SEL = {
+  isDragging: false,
+  anchor: null, // { r, c }
+  focus: null,  // { r, c }
+  initialized: false
+};
 
 async function loadNilaiSumatif(forceRefresh = false) {
   const data = await fetchKelasDataCached(forceRefresh);
@@ -35,7 +43,6 @@ function scrollSumatifTo(elementId) {
   const target = document.getElementById(elementId);
   if (!container || !target) return;
 
-  // 350px = total lebar 3 kolom sticky kiri (40 + 100 + 210)
   const targetLeft = Math.max(0, target.offsetLeft - 350);
   container.scrollTo({ left: targetLeft, behavior: 'smooth' });
 }
@@ -74,7 +81,6 @@ function recalculateRowSummary(tr, updatePreviewFromInputs = false) {
     if (ns !== null) nsList.push(ns);
   });
 
-  // Update preview live untuk kolom Akhir LM saat guru mengubah nilai TH/PH
   if (updatePreviewFromInputs) {
     const akhirLmCell = tr.querySelector('.rekap-akhir-lm');
     if (akhirLmCell) {
@@ -83,7 +89,6 @@ function recalculateRowSummary(tr, updatePreviewFromInputs = false) {
         const scaleMode = akhirLmCell.dataset.scale || 'raw';
         const val = scaleMode === 'weighted40' ? (avgNS * 0.4) : avgNS;
         akhirLmCell.innerText = formatSumatifNum(val);
-        akhirLmCell.title = 'Preview live — klik Simpan untuk sinkronisasi penuh dengan rumus Spreadsheet';
       } else {
         akhirLmCell.innerText = '-';
       }
@@ -120,6 +125,362 @@ function computeClientRankMap(siswaList, rekapList) {
   return rankMap;
 }
 
+// ====================================================
+// ENGINE SELEKSI BLOK, HAPUS MASSAL, COPY & PASTE
+// ====================================================
+function isSumatifViewVisible() {
+  const view = document.getElementById('view-sumatif');
+  return view && !view.classList.contains('hidden');
+}
+
+function getSumatifCell(r, c) {
+  return document.querySelector(`#table-sumatif-body td[data-grid-row="${r}"][data-grid-col="${c}"]`);
+}
+
+function getSelectionBounds() {
+  if (!SUMATIF_SEL.anchor) return null;
+  const end = SUMATIF_SEL.focus || SUMATIF_SEL.anchor;
+  return {
+    minR: Math.min(SUMATIF_SEL.anchor.r, end.r),
+    maxR: Math.max(SUMATIF_SEL.anchor.r, end.r),
+    minC: Math.min(SUMATIF_SEL.anchor.c, end.c),
+    maxC: Math.max(SUMATIF_SEL.anchor.c, end.c)
+  };
+}
+
+function clearSumatifSelection() {
+  SUMATIF_SEL.anchor = null;
+  SUMATIF_SEL.focus = null;
+  document.querySelectorAll('#table-sumatif-body td.cell-selected').forEach(td => {
+    td.classList.remove('cell-selected', 'cell-sel-top', 'cell-sel-bottom', 'cell-sel-left', 'cell-sel-right');
+  });
+}
+
+function updateSumatifSelectionVisuals() {
+  document.querySelectorAll('#table-sumatif-body td.cell-selected').forEach(td => {
+    td.classList.remove('cell-selected', 'cell-sel-top', 'cell-sel-bottom', 'cell-sel-left', 'cell-sel-right');
+  });
+
+  const bounds = getSelectionBounds();
+  if (!bounds) return;
+
+  for (let r = bounds.minR; r <= bounds.maxR; r++) {
+    for (let c = bounds.minC; c <= bounds.maxC; c++) {
+      const td = getSumatifCell(r, c);
+      if (!td) continue;
+      td.classList.add('cell-selected');
+      if (r === bounds.minR) td.classList.add('cell-sel-top');
+      if (r === bounds.maxR) td.classList.add('cell-sel-bottom');
+      if (c === bounds.minC) td.classList.add('cell-sel-left');
+      if (c === bounds.maxC) td.classList.add('cell-sel-right');
+    }
+  }
+}
+
+function selectSingleSumatifCell(r, c, focusInput = true) {
+  const td = getSumatifCell(r, c);
+  if (!td) return;
+
+  SUMATIF_SEL.anchor = { r, c };
+  SUMATIF_SEL.focus = { r, c };
+  updateSumatifSelectionVisuals();
+
+  if (focusInput) {
+    const inp = td.querySelector('.sumatif-input');
+    if (inp) {
+      inp.focus();
+    } else if (document.activeElement && document.activeElement.classList.contains('sumatif-input')) {
+      document.activeElement.blur();
+    }
+  }
+}
+
+function bulkDeleteSelectedCells() {
+  const bounds = getSelectionBounds();
+  if (!bounds) return;
+
+  const affectedRows = new Set();
+  let changedCount = 0;
+
+  for (let r = bounds.minR; r <= bounds.maxR; r++) {
+    for (let c = bounds.minC; c <= bounds.maxC; c++) {
+      const td = getSumatifCell(r, c);
+      if (!td) continue;
+      const inp = td.querySelector('.sumatif-input');
+      if (inp && inp.value !== '') {
+        inp.value = '';
+        inp.classList.add('is-dirty');
+        if (inp.dataset.block) DIRTY_SUMATIF_BLOCKS.add(inp.dataset.block);
+        const tr = td.closest('tr');
+        if (tr) affectedRows.add(tr);
+        changedCount++;
+      }
+    }
+  }
+
+  if (changedCount > 0) {
+    affectedRows.forEach(tr => recalculateRowSummary(tr, true));
+    updateSaveSumatifButtonUI();
+  }
+}
+
+function copySelectedSumatifCells(clipboardEvent = null) {
+  const bounds = getSelectionBounds();
+  if (!bounds) return;
+
+  const lines = [];
+  const copiedTds = [];
+
+  for (let r = bounds.minR; r <= bounds.maxR; r++) {
+    const rowCols = [];
+    for (let c = bounds.minC; c <= bounds.maxC; c++) {
+      const td = getSumatifCell(r, c);
+      if (!td) {
+        rowCols.push('');
+        continue;
+      }
+      copiedTds.push(td);
+      const inp = td.querySelector('.sumatif-input');
+      if (inp) {
+        rowCols.push(inp.value !== '' ? inp.value : '');
+      } else {
+        const txt = td.innerText.trim();
+        rowCols.push(txt === '-' ? '' : txt);
+      }
+    }
+    lines.push(rowCols.join('\t'));
+  }
+
+  const tsvText = lines.join('\n');
+
+  if (clipboardEvent && clipboardEvent.clipboardData) {
+    clipboardEvent.preventDefault();
+    clipboardEvent.clipboardData.setData('text/plain', tsvText);
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(tsvText).catch(() => {});
+  }
+
+  copiedTds.forEach(td => td.classList.add('cell-copied-flash'));
+  setTimeout(() => {
+    copiedTds.forEach(td => td.classList.remove('cell-copied-flash'));
+  }, 350);
+}
+
+function pasteTextIntoSumatifGrid(rawText) {
+  const bounds = getSelectionBounds();
+  if (!bounds || !rawText) return;
+
+  const cleanText = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n$/, '');
+  const matrix = cleanText.split('\n').map(row => row.split('\t'));
+  if (matrix.length === 0) return;
+
+  const startR = bounds.minR;
+  const startC = bounds.minC;
+  const affectedRows = new Set();
+  let maxTargetR = startR;
+  let maxTargetC = startC;
+
+  matrix.forEach((rowVals, dr) => {
+    rowVals.forEach((cellRaw, dc) => {
+      const targetR = startR + dr;
+      const targetC = startC + dc;
+      const td = getSumatifCell(targetR, targetC);
+      if (!td) return;
+
+      maxTargetR = Math.max(maxTargetR, targetR);
+      maxTargetC = Math.max(maxTargetC, targetC);
+
+      const inp = td.querySelector('.sumatif-input');
+      if (!inp) return; // Lewati kolom otomatis (NS, Akhir LM, STS, dll)
+
+      const trimmed = String(cellRaw).trim();
+      if (trimmed === '' || trimmed === '-') {
+        inp.value = '';
+      } else {
+        const normalized = trimmed.replace(',', '.');
+        const num = Number(normalized);
+        if (!isNaN(num)) {
+          inp.value = num;
+        } else {
+          return; // Abaikan teks non-angka
+        }
+      }
+
+      inp.classList.add('is-dirty');
+      if (inp.dataset.block) DIRTY_SUMATIF_BLOCKS.add(inp.dataset.block);
+      const tr = td.closest('tr');
+      if (tr) affectedRows.add(tr);
+    });
+  });
+
+  // Sorot area hasil paste
+  SUMATIF_SEL.anchor = { r: startR, c: startC };
+  SUMATIF_SEL.focus = { r: maxTargetR, c: maxTargetC };
+  updateSumatifSelectionVisuals();
+
+  affectedRows.forEach(tr => recalculateRowSummary(tr, true));
+  updateSaveSumatifButtonUI();
+}
+
+function initSumatifSpreadsheetControls() {
+  if (SUMATIF_SEL.initialized) return;
+  SUMATIF_SEL.initialized = true;
+
+  const tbody = document.getElementById('table-sumatif-body');
+  if (!tbody) return;
+
+  // 1. Klik & Drag untuk blok banyak sel
+  tbody.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const td = e.target.closest('td[data-grid-row]');
+    if (!td) return;
+
+    const r = Number(td.dataset.gridRow);
+    const c = Number(td.dataset.gridCol);
+
+    if (e.shiftKey && SUMATIF_SEL.anchor) {
+      e.preventDefault();
+      SUMATIF_SEL.focus = { r, c };
+      updateSumatifSelectionVisuals();
+      return;
+    }
+
+    SUMATIF_SEL.isDragging = true;
+    SUMATIF_SEL.anchor = { r, c };
+    SUMATIF_SEL.focus = { r, c };
+    updateSumatifSelectionVisuals();
+  });
+
+  tbody.addEventListener('mouseover', (e) => {
+    if (!SUMATIF_SEL.isDragging || !SUMATIF_SEL.anchor) return;
+    const td = e.target.closest('td[data-grid-row]');
+    if (!td) return;
+
+    const r = Number(td.dataset.gridRow);
+    const c = Number(td.dataset.gridCol);
+
+    if (r !== SUMATIF_SEL.anchor.r || c !== SUMATIF_SEL.anchor.c) {
+      if (document.activeElement && document.activeElement.classList.contains('sumatif-input')) {
+        document.activeElement.blur();
+      }
+      window.getSelection()?.removeAllRanges();
+    }
+
+    SUMATIF_SEL.focus = { r, c };
+    updateSumatifSelectionVisuals();
+  });
+
+  window.addEventListener('mouseup', () => {
+    SUMATIF_SEL.isDragging = false;
+  });
+
+  // Klik di luar tabel akan melepas blok seleksi
+  document.addEventListener('mousedown', (e) => {
+    if (!isSumatifViewVisible()) return;
+    if (!e.target.closest('#table-sumatif-grid')) {
+      clearSumatifSelection();
+    }
+  });
+
+  // 2. Sinkronisasi jika user berpindah fokus lewat Tab
+  tbody.addEventListener('focusin', (e) => {
+    if (SUMATIF_SEL.isDragging) return;
+    const td = e.target.closest('td[data-grid-row]');
+    if (!td) return;
+    const r = Number(td.dataset.gridRow);
+    const c = Number(td.dataset.gridCol);
+    SUMATIF_SEL.anchor = { r, c };
+    SUMATIF_SEL.focus = { r, c };
+    updateSumatifSelectionVisuals();
+  });
+
+  // 3. Keyboard: Delete/Backspace massal, Shift+Panah blok, Panah & Enter navigasi
+  document.addEventListener('keydown', (e) => {
+    if (!isSumatifViewVisible() || !SUMATIF_SEL.anchor) return;
+
+    const bounds = getSelectionBounds();
+    const isMultiCell = bounds && (bounds.minR !== bounds.maxR || bounds.minC !== bounds.maxC);
+    const activeInp = (document.activeElement && document.activeElement.classList.contains('sumatif-input'))
+      ? document.activeElement
+      : null;
+
+    // Hapus massal dengan Delete atau Backspace
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (isMultiCell || !activeInp || e.key === 'Delete') {
+        e.preventDefault();
+        bulkDeleteSelectedCells();
+        return;
+      }
+    }
+
+    // Escape untuk batalkan blok
+    if (e.key === 'Escape') {
+      clearSumatifSelection();
+      if (activeInp) activeInp.blur();
+      return;
+    }
+
+    // Navigasi Panah & Enter
+    const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
+    if (!navKeys.includes(e.key)) return;
+
+    // Jika sedang mengetik di dalam input & tekan Panah Kiri/Kanan tanpa Shift, biarkan kursor bergerak di dalam angka
+    if (activeInp && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const cur = SUMATIF_SEL.focus || SUMATIF_SEL.anchor;
+    let nextR = cur.r;
+    let nextC = cur.c;
+
+    if (e.key === 'ArrowUp') nextR--;
+    else if (e.key === 'ArrowDown' || e.key === 'Enter') nextR++;
+    else if (e.key === 'ArrowLeft') nextC--;
+    else if (e.key === 'ArrowRight') nextC++;
+
+    const targetTd = getSumatifCell(nextR, nextC);
+    if (!targetTd) return;
+
+    if (e.shiftKey && e.key !== 'Enter') {
+      if (activeInp) activeInp.blur();
+      SUMATIF_SEL.focus = { r: nextR, c: nextC };
+      updateSumatifSelectionVisuals();
+    } else {
+      selectSingleSumatifCell(nextR, nextC, true);
+    }
+
+    targetTd.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, true);
+
+  // 4. Event Copy (Ctrl+C)
+  document.addEventListener('copy', (e) => {
+    if (!isSumatifViewVisible() || !SUMATIF_SEL.anchor) return;
+    const activeInp = document.activeElement;
+    if (activeInp && activeInp.classList.contains('sumatif-input')) {
+      if (activeInp.selectionStart !== null && activeInp.selectionStart !== activeInp.selectionEnd) {
+        return; // Biarkan copy teks biasa jika hanya sorot sebagian digit
+      }
+    }
+    copySelectedSumatifCells(e);
+  });
+
+  // 5. Event Paste (Ctrl+V dari Excel / Sheets / sesama tabel)
+  document.addEventListener('paste', (e) => {
+    if (!isSumatifViewVisible() || !SUMATIF_SEL.anchor) return;
+    const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    if (!text) return;
+
+    e.preventDefault();
+    pasteTextIntoSumatifGrid(text);
+  });
+}
+
+// ====================================================
+// RENDER HEADER & TABEL SUMATIF
+// ====================================================
 function renderSumatifHeader() {
   const thead = document.getElementById('table-sumatif-thead');
   if (!thead) return;
@@ -152,7 +513,6 @@ function renderSumatifHeader() {
     `;
   });
 
-  // Grup Rekap Akhir, STS, SAS, Nilai Rapor & Ranking (persis seperti Spreadsheet)
   row1 += `
       <th id="group-REKAP" rowspan="2" class="p-1.5 border-r border-b border-slate-400 text-center bg-slate-700 text-white w-[80px] min-w-[80px] leading-tight">
         AKHIR LM<br><span class="text-[10px] font-normal text-slate-200">(40%)</span>
@@ -187,6 +547,8 @@ function renderSumatifHeader() {
 function renderSumatifTable() {
   if (!CURRENT_KELAS_DATA) return;
 
+  initSumatifSpreadsheetControls();
+  clearSumatifSelection();
   DIRTY_SUMATIF_BLOCKS.clear();
   updateSaveSumatifButtonUI();
   renderSumatifHeader();
@@ -206,7 +568,10 @@ function renderSumatifTable() {
     const nama = siswa[1] || '';
     if (!nisn && !nama) return;
 
+    const visualRow = rowCount;
     rowCount++;
+    let gridCol = 0;
+
     const tr = document.createElement('tr');
     tr.dataset.rowIndex = String(rowIndex);
     tr.className = 'hover:bg-slate-50 border-b border-gray-200 h-9';
@@ -217,7 +582,6 @@ function renderSumatifTable() {
       <td class="sumatif-sticky-nama p-1.5 border-r border-slate-300 font-medium text-gray-800 truncate text-xs" title="${nama}">${nama}</td>
     `;
 
-    // Render seluruh TP1 s.d. TP6 menyamping
     const initialNsValues = [];
     SUMATIF_TP_KEYS.forEach(tpKey => {
       const tpValues = (CURRENT_KELAS_DATA.sumatif && CURRENT_KELAS_DATA.sumatif[tpKey] && CURRENT_KELAS_DATA.sumatif[tpKey][rowIndex])
@@ -228,7 +592,7 @@ function renderSumatifTable() {
         const val = (tpValues[c] !== undefined && tpValues[c] !== null) ? tpValues[c] : '';
         const bgCol = (c === 3) ? 'bg-emerald-50/40' : '';
         rowHTML += `
-          <td class="p-0 border-r border-slate-200 h-9 ${bgCol}">
+          <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-0 border-r border-slate-200 h-9 ${bgCol}">
             <input type="number" min="0" max="100" step="any"
               data-block="${tpKey}" data-col="${c}"
               class="sumatif-input text-center w-full h-full border-none outline-none bg-transparent font-semibold text-gray-800"
@@ -237,7 +601,6 @@ function renderSumatifTable() {
         `;
       }
 
-      // Hitung NS awal untuk deteksi skala Akhir LM
       const ths = [0, 1, 2].map(i => tpValues[i]).filter(v => v !== '' && v !== null && v !== undefined && !isNaN(Number(v))).map(Number);
       const ph = (tpValues[3] !== '' && tpValues[3] !== null && tpValues[3] !== undefined && !isNaN(Number(tpValues[3]))) ? Number(tpValues[3]) : null;
       if (ths.length > 0 && ph !== null) {
@@ -245,16 +608,14 @@ function renderSumatifTable() {
         initialNsValues.push((avg * 0.4) + (ph * 0.6));
       }
 
-      rowHTML += `<td class="p-1.5 border-r-2 border-slate-300 h-9 ns-cell" data-ns="${tpKey}">-</td>`;
+      rowHTML += `<td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r-2 border-slate-300 h-9 ns-cell" data-ns="${tpKey}">-</td>`;
     });
 
-    // Data Rekap Akhir & SAS dari Spreadsheet
     const rekap = (rekapList && rekapList[rowIndex]) ? rekapList[rowIndex] : ['', '', '', '', '', '', ''];
     const valNonTes = (CURRENT_KELAS_DATA.sasNonTes && CURRENT_KELAS_DATA.sasNonTes[rowIndex] && CURRENT_KELAS_DATA.sasNonTes[rowIndex][0] !== undefined)
       ? CURRENT_KELAS_DATA.sasNonTes[rowIndex][0]
       : (rekap[3] ?? '');
 
-    // Deteksi apakah rekap[0] di sheet menyimpan rata-rata murni atau sudah dikali 0.4
     let akhirLmScale = 'raw';
     if (initialNsValues.length > 0 && rekap[0] !== '' && !isNaN(Number(rekap[0]))) {
       const avgNS = initialNsValues.reduce((a, b) => a + b, 0) / initialNsValues.length;
@@ -268,24 +629,23 @@ function renderSumatifTable() {
       : (rankMap[rowIndex] ?? '-');
 
     rowHTML += `
-      <td class="rekap-akhir-lm p-1.5 border-r border-slate-200 text-center bg-slate-100 font-semibold text-slate-700" data-scale="${akhirLmScale}">${formatSumatifNum(rekap[0])}</td>
-      <td class="p-1.5 border-r-2 border-slate-300 text-center bg-cyan-50/60 font-semibold text-cyan-900">${formatSumatifNum(rekap[1])}</td>
-      <td class="p-1.5 border-r border-slate-200 text-center bg-sky-50/70 text-sky-900">${formatSumatifNum(rekap[2])}</td>
-      <td class="p-0 border-r border-slate-200 h-9 bg-amber-50">
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="rekap-akhir-lm p-1.5 border-r border-slate-200 text-center bg-slate-100 font-semibold text-slate-700" data-scale="${akhirLmScale}">${formatSumatifNum(rekap[0])}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r-2 border-slate-300 text-center bg-cyan-50/60 font-semibold text-cyan-900">${formatSumatifNum(rekap[1])}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r border-slate-200 text-center bg-sky-50/70 text-sky-900">${formatSumatifNum(rekap[2])}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-0 border-r border-slate-200 h-9 bg-amber-50">
         <input type="number" min="0" max="100" step="any"
           data-block="SAS" data-col="0"
           class="sumatif-input text-center w-full h-full border-none outline-none bg-amber-50 focus:bg-amber-100 font-semibold text-amber-950"
           value="${valNonTes}" placeholder="-">
       </td>
-      <td class="p-1.5 border-r-2 border-slate-300 text-center bg-sky-100/70 font-semibold text-sky-950">${formatSumatifNum(rekap[4])}</td>
-      <td class="p-1.5 border-r border-slate-200 text-center bg-emerald-50 font-bold text-emerald-800">${formatSumatifNum(rekap[5])}</td>
-      <td class="p-1.5 border-r-2 border-slate-300 text-center bg-emerald-200/80 font-extrabold text-indigo-800">${formatSumatifNum(rekap[6])}</td>
-      <td class="p-1.5 text-center bg-amber-50 font-extrabold text-amber-800">${backendRank}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r-2 border-slate-300 text-center bg-sky-100/70 font-semibold text-sky-950">${formatSumatifNum(rekap[4])}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r border-slate-200 text-center bg-emerald-50 font-bold text-emerald-800">${formatSumatifNum(rekap[5])}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r-2 border-slate-300 text-center bg-emerald-200/80 font-extrabold text-indigo-800">${formatSumatifNum(rekap[6])}</td>
+      <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 text-center bg-amber-50 font-extrabold text-amber-800">${backendRank}</td>
     `;
 
     tr.innerHTML = rowHTML;
 
-    // Pasang listener real-time & dirty tracking per blok TP/SAS
     tr.querySelectorAll('.sumatif-input').forEach(inp => {
       inp.addEventListener('input', () => {
         const block = inp.dataset.block;
@@ -300,7 +660,6 @@ function renderSumatifTable() {
       });
     });
 
-    // Hitung tampilan NS awal
     recalculateRowSummary(tr, false);
     tbody.appendChild(tr);
   });
@@ -315,7 +674,6 @@ async function simpanSumatif() {
   const rows = document.querySelectorAll('#table-sumatif-body tr');
   if (rows.length === 0) return alert('Data siswa masih kosong.');
 
-  // Jika belum ada sel yang diedit, konfirmasi apakah tetap mau simpan semua
   let blocksToSave = Array.from(DIRTY_SUMATIF_BLOCKS);
   if (blocksToSave.length === 0) {
     const forceAll = confirm('Belum ada perubahan nilai yang terdeteksi. Tetap simpan ulang semua blok (TP 1–6 & SAS Non-Tes)?');
