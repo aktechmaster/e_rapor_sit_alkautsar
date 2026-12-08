@@ -216,3 +216,37 @@ th.sticky-col {
     margin: 0 !important;
   }
 }
+
+/* ====================================================
+   SELEKSI / BLOK BANYAK SEL ALA GOOGLE SHEETS
+   ==================================================== */
+#table-sumatif-grid {
+  user-select: none;
+}
+
+#table-sumatif-grid td.cell-selected {
+  background-color: rgba(79, 70, 229, 0.14) !important;
+  position: relative;
+}
+
+#table-sumatif-grid td.cell-selected .sumatif-input {
+  background-color: transparent !important;
+}
+
+#table-sumatif-grid td.cell-sel-top {
+  box-shadow: inset 0 2px 0 0 #4f46e5 !important;
+}
+#table-sumatif-grid td.cell-sel-bottom {
+  box-shadow: inset 0 -2px 0 0 #4f46e5 !important;
+}
+#table-sumatif-grid td.cell-sel-left {
+  box-shadow: inset 2px 0 0 0 #4f46e5 !important;
+}
+#table-sumatif-grid td.cell-sel-right {
+  box-shadow: inset -2px 0 0 0 #4f46e5 !important;
+}
+
+#table-sumatif-grid td.cell-copied-flash {
+  outline: 2px dashed #10b981 !important;
+  outline-offset: -2px;
+}
