@@ -77,7 +77,7 @@ input.sumatif-input[type="number"] {
   outline: none !important;
   box-shadow: none !important;
   background: transparent !important;
-  text-align: center !important; /* RATA TENGAH */
+  text-align: center !important;
   font-weight: 600 !important;
   font-size: 0.875rem !important;
   color: #1e293b !important;
@@ -101,18 +101,17 @@ input.sumatif-input[type="number"] {
 
 /* Styling Kolom Hasil NS (Nilai Sumatif Auto Calculate) */
 .ns-cell {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 100% !important;
-  min-height: 38px !important;
+  display: table-cell !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  height: 36px !important;
   font-weight: 700 !important;
-  font-size: 0.875rem !important;
+  font-size: 0.75rem !important;
   color: #3730a3 !important;
   background-color: #eef2ff !important;
 }
 
-/* Freeze / Sticky Column Styling */
+/* Freeze / Sticky Column Styling (Modul Lain) */
 td.sticky-col, th.sticky-col {
   position: sticky !important;
   background-color: #ffffff !important;
@@ -123,32 +122,97 @@ th.sticky-col {
   background-color: #f1f5f9 !important;
 }
 
-<style>
-  @media print {
-    body { background-color: white !important; }
-    #sidebar, header, #sidebar-overlay, .no-print, #global-loading {
-      display: none !important;
-    }
-    #app-container {
-      display: block !important;
-      height: auto !important;
-      overflow: visible !important;
-    }
-    main {
-      padding: 0 !important;
-      margin: 0 !important;
-      overflow: visible !important;
-    }
-    #view-cetak-sts {
-      display: block !important;
-    }
-    #rapor-print-container {
-      border: none !important;
-      box-shadow: none !important;
-      padding: 0 !important;
-      max-width: 100% !important;
-      width: 100% !important;
-      margin: 0 !important;
-    }
+/* ====================================================
+   TABEL SPREADSHEET SUMATIF (FREEZE PANES KIRI + ATAS)
+   ==================================================== */
+#table-sumatif-grid th,
+#table-sumatif-grid td {
+  box-sizing: border-box;
+}
+
+#table-sumatif-grid .sumatif-input {
+  min-height: 34px !important;
+  font-size: 0.78rem !important;
+}
+
+/* Freeze 3 Kolom Kiri (NO: 40px, NISN: 100px, NAMA: 210px) */
+.sumatif-sticky-no {
+  position: sticky !important;
+  left: 0px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+}
+
+.sumatif-sticky-nisn {
+  position: sticky !important;
+  left: 40px !important;
+  width: 100px !important;
+  min-width: 100px !important;
+  max-width: 100px !important;
+}
+
+.sumatif-sticky-nama {
+  position: sticky !important;
+  left: 140px !important;
+  width: 210px !important;
+  min-width: 210px !important;
+  max-width: 210px !important;
+  box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.15);
+}
+
+/* Z-index: Header kiri selalu di atas header geser & isi tabel */
+#table-sumatif-thead th.sumatif-sticky-no,
+#table-sumatif-thead th.sumatif-sticky-nisn,
+#table-sumatif-thead th.sumatif-sticky-nama {
+  z-index: 35 !important;
+}
+
+#table-sumatif-body td.sumatif-sticky-no,
+#table-sumatif-body td.sumatif-sticky-nisn,
+#table-sumatif-body td.sumatif-sticky-nama {
+  z-index: 10 !important;
+  background-color: #ffffff;
+}
+
+#table-sumatif-body tr:hover td.sumatif-sticky-no,
+#table-sumatif-body tr:hover td.sumatif-sticky-nisn,
+#table-sumatif-body tr:hover td.sumatif-sticky-nama {
+  background-color: #f8fafc;
+}
+
+/* Penanda sel yang baru diubah dan belum disimpan */
+.sumatif-input.is-dirty {
+  background-color: #fef9c3 !important;
+}
+
+/* ====================================================
+   PRINT STYLING
+   ==================================================== */
+@media print {
+  body { background-color: white !important; }
+  #sidebar, header, #sidebar-overlay, .no-print, #global-loading {
+    display: none !important;
   }
-</style>
+  #app-container {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  #view-cetak-sts {
+    display: block !important;
+  }
+  #rapor-print-container {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+}
