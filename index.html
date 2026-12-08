@@ -297,24 +297,89 @@
 
         <!-- VIEW 5: PENGOLAHAN KATROL -->
         <div id="view-katrol" class="hidden space-y-4 flex-1 overflow-y-auto min-h-0">
-          <div class="flex items-center justify-between bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <!-- HEADER -->
+          <div class="flex flex-wrap items-center justify-between bg-white p-4 rounded-xl border border-gray-200 shadow-sm gap-3">
             <div>
-              <h3 class="font-bold text-lg text-slate-800">Pengolahan Katrol Nilai</h3>
-              <p class="text-xs text-gray-500" id="katrol-tingkat-info">Pengaturan batas nilai katrol per tingkat kelas</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-lg text-slate-800">Pengolahan Katrol Nilai</h3>
+                <span id="katrol-role-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold"></span>
+              </div>
+              <p class="text-xs text-gray-500 mt-0.5" id="katrol-tingkat-info">Pengaturan batas nilai katrol per tingkat kelas</p>
             </div>
-            <button onclick="simpanKatrol()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg font-medium shadow-sm transition flex items-center space-x-2">
-              <i class="fa-solid fa-floppy-disk"></i>
-              <span>Simpan Katrol</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="loadKatrol(true)" title="Muat ulang status katrol terbaru" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-rotate"></i>
+                <span>Refresh</span>
+              </button>
+              <button id="btn-simpan-katrol" onclick="simpanKatrol()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition flex items-center space-x-2">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Simpan Katrol</span>
+              </button>
+            </div>
           </div>
-          <div class="max-w-xl mx-auto bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
+
+          <!-- BANNER MODE TRANSPARANSI (MUNCUL OTOMATIS JIKA BUKAN PENGAMPU KELAS A) -->
+          <div id="katrol-readonly-banner" class="hidden max-w-2xl mx-auto bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl text-xs flex items-start space-x-3">
+            <i class="fa-solid fa-eye text-amber-600 text-base mt-0.5 shrink-0"></i>
             <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nilai Maksimal Yang Diinginkan</label>
-              <input type="number" id="input-katrol-max" placeholder="Contoh: 98.00" step="0.01" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <p class="font-bold text-sm text-amber-950">Mode Transparansi (Baca-Saja)</p>
+              <p id="katrol-readonly-desc" class="mt-0.5 leading-relaxed">
+                Pengaturan katrol jenjang ini dikelola oleh guru pengampu Kelas A. Anda dapat memantau apakah nilai rapor sedang menggunakan katrol atau nilai asli.
+              </p>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nilai Minimal Yang Diinginkan</label>
-              <input type="number" id="input-katrol-min" placeholder="Contoh: 75.00" step="0.01" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+
+          <!-- KARTU UTAMA PENGATURAN KATROL -->
+          <div class="max-w-2xl mx-auto bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-5">
+            <!-- SAKELAR UTAMA YES / NO (TERHUBUNG KE AN1 KELAS A) -->
+            <div id="katrol-switch-card" class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-4 transition-colors">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-800">Status Katrol Angkatan</span>
+                  <span id="katrol-status-pill" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-200 text-slate-700">
+                    NONAKTIF (No)
+                  </span>
+                </div>
+                <p id="katrol-switch-help" class="text-xs text-gray-500 mt-1">
+                  Mengatur sakelar sel <strong>AN1</strong> pada tab kelas A. Berlaku seragam untuk seluruh kelas di tingkat ini.
+                </p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="toggle-katrol-aktif" onchange="onToggleKatrolUI()" class="sr-only peer">
+                <div class="w-12 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-400 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 peer-disabled:opacity-60 peer-disabled:cursor-not-allowed"></div>
+              </label>
+            </div>
+
+            <!-- STATISTIK NILAI ASLI ANGKATAN -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Tertinggi Asli</p>
+                <p id="stat-katrol-max-asli" class="text-sm font-extrabold text-slate-800 mt-0.5">-</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Terendah Asli</p>
+                <p id="stat-katrol-min-asli" class="text-sm font-extrabold text-slate-800 mt-0.5">-</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Rata-Rata</p>
+                <p id="stat-katrol-rata" class="text-sm font-extrabold text-indigo-700 mt-0.5">-</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Di Atas KKM</p>
+                <p id="stat-katrol-kkm" class="text-sm font-extrabold text-emerald-700 mt-0.5">-</p>
+              </div>
+            </div>
+
+            <!-- INPUT BATAS MAKSIMAL & MINIMAL -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nilai Maksimal Yang Diinginkan</label>
+                <input type="number" id="input-katrol-max" min="0" max="100" placeholder="Contoh: 95.00" step="0.01" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nilai Minimal Yang Diinginkan</label>
+                <input type="number" id="input-katrol-min" min="0" max="100" placeholder="Contoh: 75.00" step="0.01" class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600">
+              </div>
             </div>
           </div>
         </div>
