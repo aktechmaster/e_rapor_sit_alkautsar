@@ -1,8 +1,15 @@
 // ====================================================
-// MODUL 2: NILAI SUMATIF (FULL SPREADSHEET + MULTI-SELECT)
+// MODUL 2: NILAI SUMATIF (FULL SPREADSHEET + MULTI-SELECT + UNDO/REDO)
 // ====================================================
 const SUMATIF_TP_KEYS = ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6'];
 const DIRTY_SUMATIF_BLOCKS = new Set();
+
+// Riwayat Undo & Redo (maksimal 50 langkah)
+const SUMATIF_HISTORY = {
+  undoStack: [],
+  redoStack: [],
+  maxSteps: 50
+};
 
 // State Seleksi Blok Sel Ala Spreadsheet
 const SUMATIF_SEL = {
@@ -36,6 +43,19 @@ function updateSaveSumatifButtonUI() {
     btn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
     btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
   }
+}
+
+function recomputeDirtyBlocks() {
+  DIRTY_SUMATIF_BLOCKS.clear();
+  document.querySelectorAll('#table-sumatif-body .sumatif-input').forEach(inp => {
+    const initialVal = inp.dataset.initialVal ?? '';
+    const isModified = String(inp.value) !== String(initialVal);
+    inp.classList.toggle('is-dirty', isModified);
+    if (isModified && inp.dataset.block) {
+      DIRTY_SUMATIF_BLOCKS.add(inp.dataset.block);
+    }
+  });
+  updateSaveSumatifButtonUI();
 }
 
 function scrollSumatifTo(elementId) {
@@ -126,6 +146,97 @@ function computeClientRankMap(siswaList, rekapList) {
 }
 
 // ====================================================
+// ENGINE UNDO (CTRL+Z) & REDO (CTRL+Y)
+// ====================================================
+function clearSumatifHistory() {
+  SUMATIF_HISTORY.undoStack = [];
+  SUMATIF_HISTORY.redoStack = [];
+}
+
+function pushSumatifHistory(changes) {
+  if (!changes || changes.length === 0) return;
+  SUMATIF_HISTORY.undoStack.push(changes);
+  if (SUMATIF_HISTORY.undoStack.length > SUMATIF_HISTORY.maxSteps) {
+    SUMATIF_HISTORY.undoStack.shift();
+  }
+  SUMATIF_HISTORY.redoStack = [];
+}
+
+function commitActiveInputHistory() {
+  const activeInp = document.activeElement;
+  if (!activeInp || !activeInp.classList.contains('sumatif-input')) return;
+  const td = activeInp.closest('td[data-grid-row]');
+  if (!td) return;
+
+  const oldVal = activeInp.dataset.snapshotVal ?? '';
+  const newVal = activeInp.value;
+  if (String(oldVal) !== String(newVal)) {
+    pushSumatifHistory([{
+      r: Number(td.dataset.gridRow),
+      c: Number(td.dataset.gridCol),
+      oldVal,
+      newVal
+    }]);
+    activeInp.dataset.snapshotVal = newVal;
+  }
+}
+
+function applyHistoryBatch(batch, isUndo) {
+  if (!batch || batch.length === 0) return;
+
+  const affectedRows = new Set();
+  let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+
+  batch.forEach(item => {
+    const td = getSumatifCell(item.r, item.c);
+    if (!td) return;
+    const inp = td.querySelector('.sumatif-input');
+    if (!inp) return;
+
+    const targetVal = isUndo ? item.oldVal : item.newVal;
+    inp.value = targetVal;
+    inp.dataset.snapshotVal = targetVal;
+
+    minR = Math.min(minR, item.r);
+    maxR = Math.max(maxR, item.r);
+    minC = Math.min(minC, item.c);
+    maxC = Math.max(maxC, item.c);
+
+    const tr = td.closest('tr');
+    if (tr) affectedRows.add(tr);
+  });
+
+  if (minR !== Infinity) {
+    SUMATIF_SEL.anchor = { r: minR, c: minC };
+    SUMATIF_SEL.focus = { r: maxR, c: maxC };
+    updateSumatifSelectionVisuals();
+    const firstTd = getSumatifCell(minR, minC);
+    if (firstTd) firstTd.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  affectedRows.forEach(tr => recalculateRowSummary(tr, true));
+  recomputeDirtyBlocks();
+}
+
+function undoSumatifAction() {
+  commitActiveInputHistory();
+  if (SUMATIF_HISTORY.undoStack.length === 0) return;
+
+  const batch = SUMATIF_HISTORY.undoStack.pop();
+  SUMATIF_HISTORY.redoStack.push(batch);
+  applyHistoryBatch(batch, true);
+}
+
+function redoSumatifAction() {
+  commitActiveInputHistory();
+  if (SUMATIF_HISTORY.redoStack.length === 0) return;
+
+  const batch = SUMATIF_HISTORY.redoStack.pop();
+  SUMATIF_HISTORY.undoStack.push(batch);
+  applyHistoryBatch(batch, false);
+}
+
+// ====================================================
 // ENGINE SELEKSI BLOK, HAPUS MASSAL, COPY & PASTE
 // ====================================================
 function isSumatifViewVisible() {
@@ -199,8 +310,9 @@ function bulkDeleteSelectedCells() {
   const bounds = getSelectionBounds();
   if (!bounds) return;
 
+  commitActiveInputHistory();
   const affectedRows = new Set();
-  let changedCount = 0;
+  const historyBatch = [];
 
   for (let r = bounds.minR; r <= bounds.maxR; r++) {
     for (let c = bounds.minC; c <= bounds.maxC; c++) {
@@ -208,19 +320,19 @@ function bulkDeleteSelectedCells() {
       if (!td) continue;
       const inp = td.querySelector('.sumatif-input');
       if (inp && inp.value !== '') {
+        historyBatch.push({ r, c, oldVal: inp.value, newVal: '' });
         inp.value = '';
-        inp.classList.add('is-dirty');
-        if (inp.dataset.block) DIRTY_SUMATIF_BLOCKS.add(inp.dataset.block);
+        inp.dataset.snapshotVal = '';
         const tr = td.closest('tr');
         if (tr) affectedRows.add(tr);
-        changedCount++;
       }
     }
   }
 
-  if (changedCount > 0) {
+  if (historyBatch.length > 0) {
+    pushSumatifHistory(historyBatch);
     affectedRows.forEach(tr => recalculateRowSummary(tr, true));
-    updateSaveSumatifButtonUI();
+    recomputeDirtyBlocks();
   }
 }
 
@@ -270,6 +382,7 @@ function pasteTextIntoSumatifGrid(rawText) {
   const bounds = getSelectionBounds();
   if (!bounds || !rawText) return;
 
+  commitActiveInputHistory();
   const cleanText = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n$/, '');
   const matrix = cleanText.split('\n').map(row => row.split('\t'));
   if (matrix.length === 0) return;
@@ -277,6 +390,7 @@ function pasteTextIntoSumatifGrid(rawText) {
   const startR = bounds.minR;
   const startC = bounds.minC;
   const affectedRows = new Set();
+  const historyBatch = [];
   let maxTargetR = startR;
   let maxTargetC = startC;
 
@@ -293,33 +407,42 @@ function pasteTextIntoSumatifGrid(rawText) {
       const inp = td.querySelector('.sumatif-input');
       if (!inp) return; // Lewati kolom otomatis (NS, Akhir LM, STS, dll)
 
+      const oldVal = inp.value;
+      let newVal = oldVal;
       const trimmed = String(cellRaw).trim();
+
       if (trimmed === '' || trimmed === '-') {
-        inp.value = '';
+        newVal = '';
       } else {
         const normalized = trimmed.replace(',', '.');
         const num = Number(normalized);
         if (!isNaN(num)) {
-          inp.value = num;
+          newVal = String(num);
         } else {
           return; // Abaikan teks non-angka
         }
       }
 
-      inp.classList.add('is-dirty');
-      if (inp.dataset.block) DIRTY_SUMATIF_BLOCKS.add(inp.dataset.block);
-      const tr = td.closest('tr');
-      if (tr) affectedRows.add(tr);
+      if (String(oldVal) !== String(newVal)) {
+        historyBatch.push({ r: targetR, c: targetC, oldVal, newVal });
+        inp.value = newVal;
+        inp.dataset.snapshotVal = newVal;
+        const tr = td.closest('tr');
+        if (tr) affectedRows.add(tr);
+      }
     });
   });
 
-  // Sorot area hasil paste
+  if (historyBatch.length > 0) {
+    pushSumatifHistory(historyBatch);
+  }
+
   SUMATIF_SEL.anchor = { r: startR, c: startC };
   SUMATIF_SEL.focus = { r: maxTargetR, c: maxTargetC };
   updateSumatifSelectionVisuals();
 
   affectedRows.forEach(tr => recalculateRowSummary(tr, true));
-  updateSaveSumatifButtonUI();
+  recomputeDirtyBlocks();
 }
 
 function initSumatifSpreadsheetControls() {
@@ -374,7 +497,6 @@ function initSumatifSpreadsheetControls() {
     SUMATIF_SEL.isDragging = false;
   });
 
-  // Klik di luar tabel akan melepas blok seleksi
   document.addEventListener('mousedown', (e) => {
     if (!isSumatifViewVisible()) return;
     if (!e.target.closest('#table-sumatif-grid')) {
@@ -382,8 +504,13 @@ function initSumatifSpreadsheetControls() {
     }
   });
 
-  // 2. Sinkronisasi jika user berpindah fokus lewat Tab
+  // 2. Rekam snapshot nilai saat masuk & keluar sel untuk Undo/Redo ketikan manual
   tbody.addEventListener('focusin', (e) => {
+    const inp = e.target.closest('.sumatif-input');
+    if (inp) {
+      inp.dataset.snapshotVal = inp.value;
+    }
+
     if (SUMATIF_SEL.isDragging) return;
     const td = e.target.closest('td[data-grid-row]');
     if (!td) return;
@@ -394,9 +521,48 @@ function initSumatifSpreadsheetControls() {
     updateSumatifSelectionVisuals();
   });
 
-  // 3. Keyboard: Delete/Backspace massal, Shift+Panah blok, Panah & Enter navigasi
+  tbody.addEventListener('focusout', (e) => {
+    const inp = e.target.closest('.sumatif-input');
+    if (!inp) return;
+    const td = inp.closest('td[data-grid-row]');
+    if (!td) return;
+
+    const oldVal = inp.dataset.snapshotVal ?? '';
+    const newVal = inp.value;
+    if (String(oldVal) !== String(newVal)) {
+      pushSumatifHistory([{
+        r: Number(td.dataset.gridRow),
+        c: Number(td.dataset.gridCol),
+        oldVal,
+        newVal
+      }]);
+      inp.dataset.snapshotVal = newVal;
+    }
+  });
+
+  // 3. Keyboard: Ctrl+Z / Ctrl+Y, Delete/Backspace massal, Shift+Panah, Panah & Enter
   document.addEventListener('keydown', (e) => {
-    if (!isSumatifViewVisible() || !SUMATIF_SEL.anchor) return;
+    if (!isSumatifViewVisible()) return;
+
+    // Shortcut Undo (Ctrl+Z) & Redo (Ctrl+Y / Ctrl+Shift+Z)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const keyLower = e.key.toLowerCase();
+      if (keyLower === 'z') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.shiftKey) redoSumatifAction();
+        else undoSumatifAction();
+        return;
+      }
+      if (keyLower === 'y') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        redoSumatifAction();
+        return;
+      }
+    }
+
+    if (!SUMATIF_SEL.anchor) return;
 
     const bounds = getSelectionBounds();
     const isMultiCell = bounds && (bounds.minR !== bounds.maxR || bounds.minC !== bounds.maxC);
@@ -424,7 +590,6 @@ function initSumatifSpreadsheetControls() {
     const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
     if (!navKeys.includes(e.key)) return;
 
-    // Jika sedang mengetik di dalam input & tekan Panah Kiri/Kanan tanpa Shift, biarkan kursor bergerak di dalam angka
     if (activeInp && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       return;
     }
@@ -461,7 +626,7 @@ function initSumatifSpreadsheetControls() {
     const activeInp = document.activeElement;
     if (activeInp && activeInp.classList.contains('sumatif-input')) {
       if (activeInp.selectionStart !== null && activeInp.selectionStart !== activeInp.selectionEnd) {
-        return; // Biarkan copy teks biasa jika hanya sorot sebagian digit
+        return;
       }
     }
     copySelectedSumatifCells(e);
@@ -549,6 +714,7 @@ function renderSumatifTable() {
 
   initSumatifSpreadsheetControls();
   clearSumatifSelection();
+  clearSumatifHistory();
   DIRTY_SUMATIF_BLOCKS.clear();
   updateSaveSumatifButtonUI();
   renderSumatifHeader();
@@ -594,7 +760,7 @@ function renderSumatifTable() {
         rowHTML += `
           <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-0 border-r border-slate-200 h-9 ${bgCol}">
             <input type="number" min="0" max="100" step="any"
-              data-block="${tpKey}" data-col="${c}"
+              data-block="${tpKey}" data-col="${c}" data-initial-val="${val}" data-snapshot-val="${val}"
               class="sumatif-input text-center w-full h-full border-none outline-none bg-transparent font-semibold text-gray-800"
               value="${val}" placeholder="-">
           </td>
@@ -634,7 +800,7 @@ function renderSumatifTable() {
       <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-1.5 border-r border-slate-200 text-center bg-sky-50/70 text-sky-900">${formatSumatifNum(rekap[2])}</td>
       <td data-grid-row="${visualRow}" data-grid-col="${gridCol++}" class="p-0 border-r border-slate-200 h-9 bg-amber-50">
         <input type="number" min="0" max="100" step="any"
-          data-block="SAS" data-col="0"
+          data-block="SAS" data-col="0" data-initial-val="${valNonTes}" data-snapshot-val="${valNonTes}"
           class="sumatif-input text-center w-full h-full border-none outline-none bg-amber-50 focus:bg-amber-100 font-semibold text-amber-950"
           value="${valNonTes}" placeholder="-">
       </td>
@@ -648,13 +814,8 @@ function renderSumatifTable() {
 
     tr.querySelectorAll('.sumatif-input').forEach(inp => {
       inp.addEventListener('input', () => {
-        const block = inp.dataset.block;
-        inp.classList.add('is-dirty');
-        if (block) {
-          DIRTY_SUMATIF_BLOCKS.add(block);
-          updateSaveSumatifButtonUI();
-        }
-        if (block !== 'SAS') {
+        recomputeDirtyBlocks();
+        if (inp.dataset.block !== 'SAS') {
           recalculateRowSummary(tr, true);
         }
       });
@@ -666,6 +827,7 @@ function renderSumatifTable() {
 }
 
 async function simpanSumatif() {
+  commitActiveInputHistory();
   const selectKelas = document.getElementById('select-kelas').value;
   const selectMapel = document.getElementById('select-mapel').value;
   if (!selectKelas || !selectMapel) return alert('Pilih Mapel & Kelas terlebih dahulu!');
@@ -733,6 +895,7 @@ async function simpanSumatif() {
 
   if (savedBlocks.length > 0) {
     DIRTY_SUMATIF_BLOCKS.clear();
+    clearSumatifHistory();
     updateSaveSumatifButtonUI();
     await fetchKelasDataCached(true);
     renderSumatifTable();
