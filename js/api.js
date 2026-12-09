@@ -1,3 +1,6 @@
+const CLIENT_API_CACHE = new Map();
+const CLIENT_CACHE_TTL_MS = 60000; // Cache baca di browser selama 60 detik
+
 function showGlobalLoading(text = "Memproses data...") {
   const el = document.getElementById("global-loading");
   const txt = document.getElementById("loading-text");
@@ -8,6 +11,10 @@ function showGlobalLoading(text = "Memproses data...") {
 function hideGlobalLoading() {
   const el = document.getElementById("global-loading");
   if (el) el.classList.add("hidden");
+}
+
+function isWriteAction_(action) {
+  return /^(save|update|upload|delete)/i.test(String(action || "").trim());
 }
 
 async function fetchWithTimeout_(url, options, timeoutMs) {
@@ -21,7 +28,26 @@ async function fetchWithTimeout_(url, options, timeoutMs) {
 }
 
 async function callGASAPI(action, payload = {}, showLoading = true) {
-  if (showLoading) showGlobalLoading("Memproses data...");
+  const isWrite = isWriteAction_(action);
+  const cacheKey = `${action}:${JSON.stringify(payload)}`;
+
+  // 1. Jika aksi BACA dan masih ada di cache < 60 detik, kembalikan instan tanpa ke server
+  if (!isWrite && !payload.forceRefresh && CLIENT_API_CACHE.has(cacheKey)) {
+    const cached = CLIENT_API_CACHE.get(cacheKey);
+    if (Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+      return cached.data;
+    }
+    CLIENT_API_CACHE.delete(cacheKey);
+  }
+
+  // 2. Jika aksi TULIS, bersihkan cache baca agar data berikutnya mengambil versi terbaru
+  if (isWrite) {
+    CLIENT_API_CACHE.clear();
+  }
+
+  if (showLoading) {
+    showGlobalLoading(isWrite ? "Menyimpan data ke Spreadsheet..." : "Memuat data...");
+  }
 
   const fullPayload = {
     action: action,
@@ -35,13 +61,14 @@ async function callGASAPI(action, payload = {}, showLoading = true) {
     body: JSON.stringify(fullPayload)
   };
 
-  const maxAttempts = 2; // Percobaan ke-1: 15 detik, Percobaan ke-2 (jika cold start): 25 detik
+  // Aksi tulis JANGAN di-retry agar tidak menimpa/tabrakan; beri batas waktu 55 detik
+  const maxAttempts = isWrite ? 1 : 2;
 
   try {
     let response = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const timeoutMs = attempt === 1 ? 15000 : 25000;
+      const timeoutMs = isWrite ? 55000 : (attempt === 1 ? 18000 : 30000);
       if (attempt > 1 && showLoading) {
         showGlobalLoading("Server Google sedang bangun, mencoba ulang...");
       }
@@ -67,11 +94,18 @@ async function callGASAPI(action, payload = {}, showLoading = true) {
     if (result.status === "error") {
       throw new Error(result.message);
     }
+
+    if (!isWrite && result && result.status === "success") {
+      CLIENT_API_CACHE.set(cacheKey, { ts: Date.now(), data: result });
+    }
+
     return result;
   } catch (err) {
     console.error("API Error:", err);
     const msg = err.name === "AbortError"
-      ? "Server Google Apps Script tidak merespons (Timeout). Klik Refresh untuk memuat ulang."
+      ? (isWrite
+          ? "Waktu simpan habis (55 detik) karena antrean server Google penuh. Silakan klik Simpan sekali lagi."
+          : "Server Google tidak merespons (Timeout). Klik Refresh untuk memuat ulang.")
       : err.message;
     alert("Gagal terhubung ke Server Backend: " + msg);
     return null;
