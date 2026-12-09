@@ -13,32 +13,57 @@
   <!-- OVERLAY LOADING LOGIN -->
   <div id="login-loading" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex flex-col items-center justify-center text-white">
     <i class="fa-solid fa-circle-notch animate-spin text-4xl text-indigo-500 mb-3"></i>
-    <p class="text-sm font-semibold">Memeriksa Data Guru...</p>
+    <p class="text-sm font-semibold">Memverifikasi Akun Guru...</p>
   </div>
 
   <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-2xl border border-gray-100">
-    <div class="text-center mb-8">
+    <div class="text-center mb-7">
       <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white text-3xl mx-auto mb-4 shadow-lg shadow-indigo-500/30">
         <i class="fa-solid fa-graduation-cap"></i>
       </div>
       <h2 class="text-2xl font-bold text-slate-800">Masuk E-Rapor</h2>
-      <p class="text-xs text-gray-500 mt-1">Gunakan ID Guru / NIP yang terdaftar</p>
+      <p class="text-xs text-gray-500 mt-1">Gunakan akun yang sama dengan Dashboard Guru</p>
+    </div>
+
+    <!-- PESAN ERROR LOGIN -->
+    <div id="login-error-box" class="hidden mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start space-x-2">
+      <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+      <span id="login-error-text"></span>
     </div>
     
-    <form onsubmit="handleLoginSubmit(event)" class="space-y-5">
+    <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
       <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">ID Guru / NIP</label>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Username (NIPY) / ID Guru</label>
         <div class="relative">
-          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
             <i class="fa-solid fa-user"></i>
           </span>
-          <input type="text" id="input-idguru" placeholder="Contoh: gr_008" required class="w-full border border-gray-300 rounded-xl pl-10 pr-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+          <input type="text" id="input-username" autocomplete="username" placeholder="Contoh: NIPY atau gr_008" required class="w-full border border-gray-300 rounded-xl pl-10 pr-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
         </div>
       </div>
-      <button type="submit" id="btn-login-submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2">
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Password</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
+            <i class="fa-solid fa-lock"></i>
+          </span>
+          <input type="password" id="input-password" autocomplete="current-password" placeholder="Masukkan password Anda" required class="w-full border border-gray-300 rounded-xl pl-10 pr-11 py-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+          <button type="button" onclick="togglePasswordVisibility()" tabindex="-1" title="Tampilkan/sembunyikan password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 hover:text-gray-600 focus:outline-none">
+            <i id="icon-toggle-pass" class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="btn-login-submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2 mt-2">
         <span>Masuk Aplikasi</span>
         <i class="fa-solid fa-arrow-right text-sm"></i>
       </button>
+
+      <p class="text-[11px] text-center text-gray-400 pt-2 leading-relaxed">
+        <i class="fa-solid fa-shield-halved mr-1"></i>
+        Perubahan password hanya dapat dilakukan melalui aplikasi <strong>Dashboard Guru</strong>.
+      </p>
     </form>
   </div>
 
@@ -50,33 +75,63 @@
       window.location.href = "index.html";
     }
 
+    function togglePasswordVisibility() {
+      const input = document.getElementById('input-password');
+      const icon = document.getElementById('icon-toggle-pass');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    function showLoginError(message) {
+      const box = document.getElementById('login-error-box');
+      const text = document.getElementById('login-error-text');
+      text.innerText = message;
+      box.classList.remove('hidden');
+    }
+
+    function hideLoginError() {
+      document.getElementById('login-error-box').classList.add('hidden');
+    }
+
     async function handleLoginSubmit(event) {
       event.preventDefault();
-      const idGuruInput = document.getElementById('input-idguru').value.trim();
+      hideLoginError();
+
+      const usernameInput = document.getElementById('input-username').value.trim();
+      const passwordInput = document.getElementById('input-password').value.trim();
       const btnLogin = document.getElementById('btn-login-submit');
       const loadingEl = document.getElementById('login-loading');
 
-      if (!idGuruInput) return alert("Silakan masukkan ID Guru!");
+      if (!usernameInput || !passwordInput) {
+        return showLoginError("Username dan Password wajib diisi.");
+      }
 
       btnLogin.disabled = true;
       loadingEl.classList.remove('hidden');
 
-      const response = await callGASAPI("getDistMengajar");
-      
+      const response = await callGASAPI("loginGuru", {
+        username: usernameInput,
+        password: passwordInput
+      }, false);
+
       btnLogin.disabled = false;
       loadingEl.classList.add('hidden');
 
-      if (!response || !response.data) return;
+      if (!response) return;
 
-      const userMatch = response.data.find(row => row.id_guru.toLowerCase() === idGuruInput.toLowerCase());
-
-      if (userMatch) {
-        // Simpan sesi login dan data distribusi mengajar ke Session Storage
-        sessionStorage.setItem("eRaporUser", JSON.stringify(userMatch));
-        sessionStorage.setItem("eRaporDist", JSON.stringify(response.data));
+      if (response.authenticated && response.user) {
+        sessionStorage.setItem("eRaporUser", JSON.stringify(response.user));
+        sessionStorage.setItem("eRaporDist", JSON.stringify(response.distData || []));
         window.location.href = "index.html";
       } else {
-        alert("ID Guru tidak ditemukan dalam sheet Dist_Mengajar (Contoh: gr_008).");
+        showLoginError(response.message || "Username atau Password tidak valid.");
+        document.getElementById('input-password').value = "";
+        document.getElementById('input-password').focus();
       }
     }
   </script>
