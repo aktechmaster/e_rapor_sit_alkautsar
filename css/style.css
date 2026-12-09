@@ -250,3 +250,38 @@ th.sticky-col {
   outline: 2px dashed #10b981 !important;
   outline-offset: -2px;
 }
+
+/* ====================================================
+   SELEKSI BLOK, COPY-PASTE & PENANDA EDIT (FORMATIF)
+   ==================================================== */
+#view-formatif table {
+  user-select: none;
+}
+
+#view-formatif td.cell-selected {
+  background-color: rgba(79, 70, 229, 0.14) !important;
+  position: relative;
+  --sel-t: 0 0 0 0 transparent;
+  --sel-b: 0 0 0 0 transparent;
+  --sel-l: 0 0 0 0 transparent;
+  --sel-r: 0 0 0 0 transparent;
+  box-shadow: var(--sel-t), var(--sel-b), var(--sel-l), var(--sel-r) !important;
+}
+
+#view-formatif td.cell-selected .cell-input {
+  background-color: transparent !important;
+}
+
+#view-formatif td.cell-sel-top    { --sel-t: inset 0 2px 0 0 #4f46e5; }
+#view-formatif td.cell-sel-bottom { --sel-b: inset 0 -2px 0 0 #4f46e5; }
+#view-formatif td.cell-sel-left   { --sel-l: inset 2px 0 0 0 #4f46e5; }
+#view-formatif td.cell-sel-right  { --sel-r: inset -2px 0 0 0 #4f46e5; }
+
+#view-formatif td.cell-copied-flash {
+  outline: 2px dashed #10b981 !important;
+  outline-offset: -2px;
+}
+
+.cell-input.is-dirty {
+  background-color: #fef9c3 !important;
+}
