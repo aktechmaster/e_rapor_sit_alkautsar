@@ -32,12 +32,22 @@
       line-height: 1.24;
     }
 
-    /* Watermark tampilan layar: dikunci tepat di tengah lembar (152mm = setengah dari 304mm) */
+    /* UBAH UKURAN WATERMARK CUKUP DI SINI (1 TEMPAT SAJA) */
+    .sas-watermark-img {
+      width: 185mm !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+
+    /* Watermark tampilan layar: full-width agar tidak tertahan di 50% lebar kertas */
     .sas-watermark-screen {
       position: absolute;
       top: 152mm;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      transform: translateY(-50%);
       pointer-events: none;
       opacity: 0.07;
       z-index: 20;
@@ -81,13 +91,15 @@
         display: none !important;
       }
 
-      /* Watermark cetak: terkunci tepat di titik tengah kertas F4 pada setiap halaman */
+      /* Watermark cetak: terkunci tepat di tengah kertas F4 pada setiap halaman */
       .sas-watermark-print {
-        display: block !important;
+        display: flex !important;
         position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
         pointer-events: none;
         opacity: 0.07;
         z-index: 20;
@@ -121,7 +133,7 @@
 
   <!-- WATERMARK KHUSUS CETAK / PDF (OTOMATIS PRESISI DI TENGAH SETIAP HALAMAN) -->
   <div class="sas-watermark-print">
-    <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[185mm] h-auto object-contain">
+    <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="sas-watermark-img">
   </div>
 
   <!-- PANEL NAVIGASI & KONTROL CETAK -->
@@ -179,7 +191,7 @@
           <p class="text-[9.5px] text-black">Email: <span class="text-blue-700 underline">smpitalkautsarmm@gmail.com</span></p>
         </div>
 
-        <img src="pictures/logosmpit.png" alt="Logo SMPIT" class="w-[78px] h-[78px] object-contain shrink-0">
+        <img src="pictures/logosmpit.png" alt="Logo SMPIT" class="w-[92px] h-[92px] object-contain shrink-0">
       </div>
 
       <!-- JUDUL RAPOR -->
@@ -253,7 +265,7 @@
 
     <!-- WATERMARK LOGO HALAMAN 1 (PREVIEW LAYAR) -->
     <div class="sas-watermark-screen">
-      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[185mm] h-auto object-contain">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="sas-watermark-img">
     </div>
   </div>
 
@@ -355,7 +367,7 @@
 
     <!-- WATERMARK LOGO HALAMAN 2 (PREVIEW LAYAR) -->
     <div class="sas-watermark-screen">
-      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[185mm] h-auto object-contain">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="sas-watermark-img">
     </div>
   </div>
 
