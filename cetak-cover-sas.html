@@ -18,6 +18,27 @@
       box-sizing: border-box;
     }
 
+    /* Ukuran watermark seragam 125mm */
+    .cover-watermark-img {
+      width: 125mm !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+
+    /* Posisi watermark terkunci tepat di tengah setiap lembar */
+    .cover-watermark {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.07;
+      z-index: 20;
+    }
+
     @media print {
       @page {
         size: 215.9mm 330.2mm; /* F4 Portrait */
@@ -96,8 +117,8 @@
   <!-- ================================================================ -->
   <!-- LEMBAR 1: SAMPUL DEPAN RAPOR (COVER)                             -->
   <!-- ================================================================ -->
-  <div id="cover-page-1" class="cover-sheet-page bg-white p-10 mx-auto mb-6 border border-gray-300 shadow-lg text-black flex flex-col justify-between items-center text-center">
-    <div class="mt-8 flex flex-col items-center">
+  <div id="cover-page-1" class="cover-sheet-page relative overflow-hidden bg-white p-10 mx-auto mb-6 border border-gray-300 shadow-lg text-black flex flex-col justify-between items-center text-center">
+    <div class="relative z-10 mt-8 flex flex-col items-center">
       <!-- LOGO SEKOLAH UKURAN BESAR -->
       <img src="pictures/logosmpit.png" alt="Logo SMPIT Al-Kautsar" class="w-[210px] h-[210px] object-contain mb-10">
 
@@ -111,7 +132,7 @@
     </div>
 
     <!-- IDENTITAS NAMA & NISN DI TENGAH -->
-    <div class="w-full max-w-[420px] my-6">
+    <div class="relative z-10 w-full max-w-[420px] my-6">
       <p class="text-[11.5pt] mb-1">Nama Peserta Didik :</p>
       <div class="border border-black py-2 px-4 font-bold text-[13pt]" id="cov-nama-siswa">-</div>
 
@@ -120,24 +141,29 @@
     </div>
 
     <!-- FOOTER KEMENTERIAN -->
-    <div class="mb-8 font-bold text-[12pt] leading-snug uppercase">
+    <div class="relative z-10 mb-8 font-bold text-[12pt] leading-snug uppercase">
       <p>KEMENTRIAN PENDIDIKAN DAN KEBUDAYAAN</p>
       <p>REPUBLIK INDONESIA</p>
+    </div>
+
+    <!-- WATERMARK LEMBAR 1 -->
+    <div class="cover-watermark">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="cover-watermark-img">
     </div>
   </div>
 
   <!-- ================================================================ -->
   <!-- LEMBAR 2: IDENTITAS SEKOLAH                                      -->
   <!-- ================================================================ -->
-  <div id="cover-page-2" class="cover-sheet-page bg-white p-12 mx-auto mb-6 border border-gray-300 shadow-lg text-black flex flex-col justify-start">
-    <div class="text-center font-bold text-[13.5pt] leading-relaxed uppercase mt-14 mb-12">
+  <div id="cover-page-2" class="cover-sheet-page relative overflow-hidden bg-white p-12 mx-auto mb-6 border border-gray-300 shadow-lg text-black flex flex-col justify-start">
+    <div class="relative z-10 text-center font-bold text-[13.5pt] leading-relaxed uppercase mt-14 mb-12">
       <p class="tracking-[0.25em] text-[14.5pt] mb-1">RAPOR</p>
       <p>PESERTA DIDIK</p>
       <p>SEKOLAH MENENGAH PERTAMA</p>
       <p>ISLAM TERPADU AL-KAUTSAR MUKOMUKO</p>
     </div>
 
-    <table class="w-full max-w-[540px] mx-auto text-[12pt] leading-[2.1]">
+    <table class="relative z-10 w-full max-w-[540px] mx-auto text-[12pt] leading-[2.1]">
       <tr>
         <td class="w-52">Nama Sekolah</td>
         <td class="w-5">:</td>
@@ -189,13 +215,18 @@
         <td id="cov-sek-email">smpitalkautsarmm@gmail.com</td>
       </tr>
     </table>
+
+    <!-- WATERMARK LEMBAR 2 -->
+    <div class="cover-watermark">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="cover-watermark-img">
+    </div>
   </div>
 
   <!-- ================================================================ -->
   <!-- LEMBAR 3: IDENTITAS PESERTA DIDIK                                -->
   <!-- ================================================================ -->
-  <div id="cover-page-3" class="cover-sheet-page bg-white p-10 mx-auto border border-gray-300 shadow-lg text-black flex flex-col justify-between">
-    <div>
+  <div id="cover-page-3" class="cover-sheet-page relative overflow-hidden bg-white p-10 mx-auto border border-gray-300 shadow-lg text-black flex flex-col justify-between">
+    <div class="relative z-10">
       <h2 class="text-center font-bold text-[13.5pt] uppercase mt-4 mb-6 tracking-wide">IDENTITAS PESERTA DIDIK</h2>
 
       <table class="w-full max-w-[560px] mx-auto text-[11pt] leading-[1.58]">
@@ -301,7 +332,7 @@
     </div>
 
     <!-- PAS FOTO 3X4 & TANDA TANGAN KEPALA SEKOLAH -->
-    <div class="w-full max-w-[560px] mx-auto mt-6 mb-4 flex items-center justify-between pl-28 pr-2 text-[11pt]">
+    <div class="relative z-10 w-full max-w-[560px] mx-auto mt-6 mb-4 flex items-center justify-between pl-28 pr-2 text-[11pt]">
       <!-- KOTAK PAS FOTO 3x4 CM -->
       <div class="w-[30mm] h-[40mm] border border-gray-400 flex items-center justify-center text-[9pt] text-gray-400">
         Pas Foto<br>3 x 4
@@ -315,6 +346,11 @@
         <p class="underline font-normal" id="cov-ttd-kepsek">Warto, S.Pd.I., M.Pd., Gr</p>
         <p id="cov-ttd-kepsek-nipy">NIPY. 141981071801014</p>
       </div>
+    </div>
+
+    <!-- WATERMARK LEMBAR 3 -->
+    <div class="cover-watermark">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="cover-watermark-img">
     </div>
   </div>
 
