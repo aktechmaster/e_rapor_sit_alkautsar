@@ -44,6 +44,27 @@
       pointer-events: none;
     }
 
+    /* Ukuran watermark seragam 125mm */
+    .piagam-watermark-img {
+      width: 125mm !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+
+    /* Watermark terkunci di tengah lembar (di atas blangko z-1, di bawah teks z-10) */
+    .piagam-watermark {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.07;
+      z-index: 5;
+    }
+
     /* Lapisan Teks Dinamis di Atas Gambar */
     .piagam-text-layer {
       position: relative;
@@ -150,6 +171,29 @@
 
   <!-- WADAH LEMBAR PIAGAM -->
   <div id="piagam-pages-container" class="space-y-6"></div>
+
+  <!-- OTOMATIS SISIPKAN WATERMARK 125MM KE SETIAP LEMBAR PIAGAM YANG DIRENDER -->
+  <script>
+    (function () {
+      const container = document.getElementById('piagam-pages-container');
+      if (!container) return;
+
+      const sisipkanWatermarkPiagam = () => {
+        container.querySelectorAll('.piagam-sheet').forEach((sheet) => {
+          if (!sheet.querySelector('.piagam-watermark')) {
+            const wm = document.createElement('div');
+            wm.className = 'piagam-watermark';
+            wm.innerHTML = '<img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="piagam-watermark-img">';
+            sheet.appendChild(wm);
+          }
+        });
+      };
+
+      const observer = new MutationObserver(sisipkanWatermarkPiagam);
+      observer.observe(container, { childList: true });
+      sisipkanWatermarkPiagam();
+    })();
+  </script>
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
