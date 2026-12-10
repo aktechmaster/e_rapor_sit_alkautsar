@@ -32,6 +32,21 @@
       line-height: 1.24;
     }
 
+    /* Watermark tampilan layar: dikunci tepat di tengah lembar (152mm = setengah dari 304mm) */
+    .sas-watermark-screen {
+      position: absolute;
+      top: 152mm;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.07;
+      z-index: 20;
+    }
+
+    .sas-watermark-print {
+      display: none;
+    }
+
     #sas-page-1 table,
     #sas-page-2 table {
       border-collapse: collapse;
@@ -61,8 +76,21 @@
         overflow: visible !important;
       }
 
-      .no-print {
+      .no-print,
+      .sas-watermark-screen {
         display: none !important;
+      }
+
+      /* Watermark cetak: terkunci tepat di titik tengah kertas F4 pada setiap halaman */
+      .sas-watermark-print {
+        display: block !important;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        opacity: 0.07;
+        z-index: 20;
       }
 
       .sas-sheet-page {
@@ -90,6 +118,11 @@
   
 </head>
 <body class="bg-gray-100 font-sans text-gray-800 antialiased py-4 px-2 sm:px-6">
+
+  <!-- WATERMARK KHUSUS CETAK / PDF (OTOMATIS PRESISI DI TENGAH SETIAP HALAMAN) -->
+  <div class="sas-watermark-print">
+    <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[132mm] h-auto object-contain">
+  </div>
 
   <!-- PANEL NAVIGASI & KONTROL CETAK -->
   <div class="no-print max-w-[189.9mm] mx-auto mb-4 flex flex-wrap items-center justify-between bg-white p-4 rounded-xl border border-gray-200 shadow-sm gap-3">
@@ -218,9 +251,9 @@
       </table>
     </div>
 
-    <!-- WATERMARK LOGO HALAMAN 1 -->
-    <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.07] z-20">
-      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[500px] h-auto object-contain">
+    <!-- WATERMARK LOGO HALAMAN 1 (PREVIEW LAYAR) -->
+    <div class="sas-watermark-screen">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[132mm] h-auto object-contain">
     </div>
   </div>
 
@@ -320,9 +353,9 @@
 
     </div>
 
-    <!-- WATERMARK LOGO HALAMAN 2 -->
-    <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.07] z-20">
-      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[500px] h-auto object-contain">
+    <!-- WATERMARK LOGO HALAMAN 2 (PREVIEW LAYAR) -->
+    <div class="sas-watermark-screen">
+      <img src="pictures/LOGO SMPIT AL-KAUTSAR.png" alt="Watermark Logo" class="w-[132mm] h-auto object-contain">
     </div>
   </div>
 
