@@ -45,7 +45,7 @@ const CONFIG = {
       "9A":  "1-PMtx-W1Ls8uvvD7Ec-HRLYs_-yew9NfWaRHDa7_ieg",
       "9B":  "1uGMjWobBQvlQlPIb6ru7JVXLUX_opQ-kDa12gO8-6YU",
       "9C1": "1-F8pAyn7od7_HWTdSOPfGR0ItdaPpMYtQTcKy5gAD38",
-      "9C2": ""
+      "9C2": "1hyOUuEnv_tOT74er4HLtvbPXBnckPjZvoY6bQgh6B_M"
     },
     2: { // SAS 2 (Genap)
       "7A":  "1O1v7vcH5fUIT1jUPSEci5QgE_8O3t9Be3H_yhCYCU1U",
