@@ -37,7 +37,7 @@ const CONFIG = {
   RAPOR_SAS_DB: {
     1: { // SAS 1 (Ganjil)
       "7A":  "1vhKbOlDsuxy2hBffhLkebEjozh6eb-YNJ8yXhDh2394",
-      "7B":  "",
+      "7B":  "16WK2UcETtIIc-6zES9CHBROQq6FGwtFJ65pOjhs0Uk0",
       "7C":  "",
       "8A":  "d/1iy6x_WtE6QoV0k99vJ3UHEFzmK9COS0mDv8FEXCsJOw",
       "8B":  "1IfRkDX_S3f2db6Pu4Oejbnr9k8CPrZlPWeVNFh9lGPM",
