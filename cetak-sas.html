@@ -289,7 +289,7 @@
       </table>
 
       <!-- EKSTRAKURIKULER -->
-      <table class="w-full border-collapse border border-black text-[10.5px] mb-4">
+      <table class="w-full border-collapse border border-black text-[10.5px] mb-3">
         <thead>
           <tr class="bg-[#d9d9d9] font-bold text-center">
             <th class="border border-black py-1 px-1 w-9">No</th>
@@ -301,30 +301,60 @@
         <tbody id="sas-tbody-ekstra"></tbody>
       </table>
 
-      <!-- KETIDAKHADIRAN & CATATAN WALI KELAS (MENYATU DALAM 1 TABEL) -->
-      <table class="w-full border-collapse border border-black text-[10.5px] mb-5">
-        <thead>
-          <tr class="bg-[#d9d9d9] font-bold">
-            <th class="border border-black py-1 px-2 text-center w-[33%]" colspan="2">Ketidakhadiran</th>
-            <th class="border border-black py-1 px-2 text-left">Catatan :</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="border border-black py-1.5 px-2">Sakit</td>
-            <td class="border border-black py-1.5 px-2 text-center w-16" id="sas-abs-s">0 hari</td>
-            <td rowspan="3" class="border border-black p-2.5 align-middle text-left leading-relaxed" id="sas-catatan-walas">-</td>
-          </tr>
-          <tr>
-            <td class="border border-black py-1.5 px-2">Izin</td>
-            <td class="border border-black py-1.5 px-2 text-center" id="sas-abs-i">0 hari</td>
-          </tr>
-          <tr>
-            <td class="border border-black py-1.5 px-2">Tanpa Keterangan</td>
-            <td class="border border-black py-1.5 px-2 text-center" id="sas-abs-a">0 hari</td>
-          </tr>
-        </tbody>
-      </table>
+      <!-- PENGEMBANGAN DIRI & SIKAP SERTA AKHLAK & KEPRIBADIAN (DI BAWAH TABEL EKSTRA) -->
+      <div class="grid grid-cols-12 gap-3 mb-3 text-[10.5px] items-start">
+        <!-- KIRI: PENGEMBANGAN DIRI & SIKAP -->
+        <div class="col-span-7">
+          <table class="w-full border-collapse border border-black">
+            <thead>
+              <tr class="bg-[#d9d9d9] font-bold text-center">
+                <th class="border border-black py-1 px-2 text-left">Pengembangan Diri & Sikap</th>
+                <th class="border border-black py-1 px-1 w-14">Nilai</th>
+                <th class="border border-black py-1 px-2 w-28">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="border border-black py-1 px-2">1. Ibadah</td>
+                <td class="border border-black py-1 px-1 text-center font-bold" id="sas-sikap-ibadah">-</td>
+                <td class="border border-black py-1 px-2 text-center" id="sas-sikap-ibadah-ket">-</td>
+              </tr>
+              <tr>
+                <td class="border border-black py-1 px-2">2. Sosial</td>
+                <td class="border border-black py-1 px-1 text-center font-bold" id="sas-sikap-sosial">-</td>
+                <td class="border border-black py-1 px-2 text-center" id="sas-sikap-sosial-ket">-</td>
+              </tr>
+              <tr>
+                <td class="border border-black py-1 px-2">3. Kemandirian</td>
+                <td class="border border-black py-1 px-1 text-center font-bold" id="sas-sikap-mandiri">-</td>
+                <td class="border border-black py-1 px-2 text-center" id="sas-sikap-mandiri-ket">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- KANAN: AKHLAK & KEPRIBADIAN -->
+        <div class="col-span-5">
+          <table class="w-full border-collapse border border-black">
+            <thead>
+              <tr class="bg-[#d9d9d9] font-bold text-center">
+                <th class="border border-black py-1 px-2 text-left">Akhlak & Kepribadian</th>
+                <th class="border border-black py-1 px-1 w-24">Predikat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="border border-black py-1 px-2">Akhlak</td>
+                <td class="border border-black py-1 px-2 text-center font-bold" id="sas-akh-val">-</td>
+              </tr>
+              <tr>
+                <td class="border border-black py-1 px-2">Kepribadian</td>
+                <td class="border border-black py-1 px-2 text-center font-bold" id="sas-kpb-val">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       <!-- KOTAK KEPUTUSAN KENAIKAN KELAS / KELULUSAN (KHUSUS SAS 2 / GENAP) -->
       <div id="sas-keputusan-box" class="hidden border border-black p-2.5 mb-5 bg-gray-50 text-[10.5px]">
