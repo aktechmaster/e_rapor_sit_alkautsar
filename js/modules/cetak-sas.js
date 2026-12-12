@@ -223,6 +223,32 @@ function renderLembarRaporSAS(siswaIndex) {
     `;
   }
 
+  // 3B. PENGEMBANGAN DIRI, SIKAP, AKHLAK & KEPRIBADIAN
+  const mapKetSikapSAS = (kode) => {
+    const val = String(kode || "").trim().toUpperCase();
+    if (!val || val === "-") return { nilai: "-", ket: "-" };
+    const kamus = {
+      "A": "Sangat Baik",
+      "B": "Baik",
+      "C": "Cukup",
+      "D": "Kurang"
+    };
+    return {
+      nilai: val,
+      ket: kamus[val] || val
+    };
+  };
+
+  const ibdObj = mapKetSikapSAS(student.ibadah);
+  const sosObj = mapKetSikapSAS(student.sosial);
+  const mdrObj = mapKetSikapSAS(student.kemandirian);
+  const akhObj = mapKetSikapSAS(student.akhlak);
+  const kpbObj = mapKetSikapSAS(student.kepribadian);
+
+  document.getElementById("sas-sikap-ibadah").innerText     = ibdObj.nilai;
+  document.getElementById("sas-sikap-ibadah-ket").innerText = ibdObj.ket;
+  document.getElementById("sas-sikap-sosial").inner
+
   // 4. KETIDAKHADIRAN & CATATAN WALI KELAS
   document.getElementById("sas-abs-s").innerText = `${student.sakit ?? 0} hari`;
   document.getElementById("sas-abs-i").innerText = `${student.izin ?? 0} hari`;
