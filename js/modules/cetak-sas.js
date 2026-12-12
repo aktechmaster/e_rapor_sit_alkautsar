@@ -61,7 +61,8 @@ async function initCetakRaporSAS(forceFetch = false) {
 
     const res = await callGASAPI("getLegerSAS", {
       spreadsheetId: spreadsheetId,
-      kelas: kelasWalas
+      kelas: kelasWalas,
+      forceRefresh: forceFetch
     });
 
     if (res && res.status === "success") {
@@ -106,7 +107,6 @@ function nextSiswaSAS() {
   }
 }
 
-// Perkecil ukuran font deskripsi otomatis jika kalimat terlalu panjang melebihi tinggi kotak 22mm
 function autoFitDescriptionsSAS() {
   const boxes = document.querySelectorAll(".sas-desc-box");
   boxes.forEach(box => {
@@ -150,7 +150,7 @@ function renderLembarRaporSAS(siswaIndex) {
   document.getElementById("lbl-sas-semester").innerText = semActive === 2 ? "II" : "I";
   document.getElementById("lbl-sas-tapel").innerText = meta.tahunPelajaran || "2026/2027";
 
-  // 2. TABEL NILAI & CAPAIAN KOMPETENSI (9 MAPEL SERAGAM DI LEMBAR 1, SISANYA DI LEMBAR 2)
+  // 2. TABEL NILAI & CAPAIAN KOMPETENSI
   const raporMapels = getSASMapelByKelas(kelasWalas, "rapor");
   const tbodyP1 = document.getElementById("sas-tbody-nilai-p1");
   const tbodyP2 = document.getElementById("sas-tbody-nilai-p2");
@@ -178,7 +178,7 @@ function renderLembarRaporSAS(siswaIndex) {
           .map(line => `<div class="mb-2 last:mb-0">${line.trim()}</div>`)
           .join("")
       : "-";
-    
+
     const rowHtml = `
       <tr class="sas-mapel-row">
         <td class="border border-black px-1 text-center align-middle w-9">${noUrut}</td>
@@ -245,9 +245,14 @@ function renderLembarRaporSAS(siswaIndex) {
   const akhObj = mapKetSikapSAS(student.akhlak);
   const kpbObj = mapKetSikapSAS(student.kepribadian);
 
-  document.getElementById("sas-sikap-ibadah").innerText     = ibdObj.nilai;
-  document.getElementById("sas-sikap-ibadah-ket").innerText = ibdObj.ket;
-  document.getElementById("sas-sikap-sosial").inner
+  document.getElementById("sas-sikap-ibadah").innerText      = ibdObj.nilai;
+  document.getElementById("sas-sikap-ibadah-ket").innerText  = ibdObj.ket;
+  document.getElementById("sas-sikap-sosial").innerText      = sosObj.nilai;
+  document.getElementById("sas-sikap-sosial-ket").innerText  = sosObj.ket;
+  document.getElementById("sas-sikap-mandiri").innerText     = mdrObj.nilai;
+  document.getElementById("sas-sikap-mandiri-ket").innerText = mdrObj.ket;
+  document.getElementById("sas-akh-val").innerText           = akhObj.ket !== "-" ? `${akhObj.nilai} (${akhObj.ket})` : "-";
+  document.getElementById("sas-kpb-val").innerText           = kpbObj.ket !== "-" ? `${kpbObj.nilai} (${kpbObj.ket})` : "-";
 
   // 4. KETIDAKHADIRAN & CATATAN WALI KELAS
   document.getElementById("sas-abs-s").innerText = `${student.sakit ?? 0} hari`;
