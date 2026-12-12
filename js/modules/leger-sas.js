@@ -323,6 +323,7 @@ async function saveAllLegerSAS() {
 
 // ====================================================
 // CETAK LEGER SAS LANDSCAPE F4 / A4
+// (DENGAN KOP LOGO YAYASAN, LOGO SMPIT & WATERMARK)
 // ====================================================
 function cetakLegerSAS() {
   if (!CURRENT_LEGER_SAS_DATA || CURRENT_LEGER_SAS_DATA.status !== "success") {
@@ -347,6 +348,11 @@ function cetakLegerSAS() {
   const cleanNipyKepsek = meta?.nipyKepsek
     ? `NIPY. ${String(meta.nipyKepsek).replace(/^NIPY\.?\s*/i, "")}`
     : "NIPY. 141981071801014";
+
+  // Resolusi URL Absolut agar gambar terbaca di jendela about:blank
+  const logoYayasanUrl   = new URL("pictures/logoyayasan.png", window.location.href).href;
+  const logoSmpitUrl     = new URL("pictures/logosmpit.png", window.location.href).href;
+  const logoWatermarkUrl = new URL("pictures/LOGO SMPIT AL-KAUTSAR.png", window.location.href).href;
 
   let thMapel = "";
   activeMapels.forEach(mp => {
@@ -398,15 +404,62 @@ function cetakLegerSAS() {
       <title>Cetak Leger SAS ${semActive} - ${meta?.kelas || kelasWalas}</title>
       <style>
         @page { size: 330.2mm 215.9mm; margin: 10mm 12mm; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 8.5pt; color: #000; margin: 0; padding: 0; }
-        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
-        .header h2 { margin: 0; font-size: 12pt; text-transform: uppercase; }
-        .header h3 { margin: 2px 0; font-size: 11pt; text-transform: uppercase; }
-        .header p  { margin: 0; font-size: 8.5pt; }
+        body {
+          font-family: 'Times New Roman', Times, serif;
+          font-size: 8.5pt;
+          color: #000;
+          margin: 0;
+          padding: 0;
+          position: relative;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .content-layer {
+          position: relative;
+          z-index: 10;
+        }
+        /* KOP SURAT DENGAN LOGO KIRI & KANAN */
+        .kop-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 2px solid #000;
+          padding-bottom: 6px;
+          margin-bottom: 8px;
+        }
+        .kop-logo-left {
+          width: 72px;
+          height: 72px;
+          object-fit: contain;
+          flex-shrink: 0;
+        }
+        .kop-logo-right {
+          width: 64px;
+          height: 64px;
+          object-fit: contain;
+          flex-shrink: 0;
+        }
+        .kop-center {
+          text-align: center;
+          flex: 1;
+          padding: 0 12px;
+        }
+        .kop-center h4 { margin: 0; font-size: 9.5pt; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kop-center h2 { margin: 1px 0; font-size: 11pt; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kop-center h1 { margin: 1px 0; font-size: 13pt; font-weight: 900; text-transform: uppercase; }
+        .kop-center p  { margin: 1px 0; font-size: 8pt; }
+        .judul-leger {
+          text-align: center;
+          font-size: 10.5pt;
+          font-weight: bold;
+          text-transform: uppercase;
+          text-decoration: underline;
+          margin: 4px 0 8px 0;
+        }
         .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; font-size: 9pt; }
-        table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+        table { width: 100%; border-collapse: collapse; font-size: 8pt; background: transparent; }
         th, td { border: 1px solid #000; padding: 2.5px 3px; }
-        th { background-color: #f0f0f0; font-weight: bold; text-align: center; }
+        th { background-color: rgba(240, 240, 240, 0.85); font-weight: bold; text-align: center; }
         .tc { text-align: center; }
         .tl { text-align: left; }
         .bold { font-weight: bold; }
@@ -414,59 +467,102 @@ function cetakLegerSAS() {
         .ttd-box { text-align: center; width: 240px; }
         .ttd-space-walas { height: 56px; }
         .ttd-space-kepsek { height: 42px; }
+
+        /* WATERMARK BACKGROUND (UKURAN SAMA DENGAN RAPOR SAS: 480PX, OPACITY 0.10) */
+        .watermark-layer {
+          position: fixed;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+          opacity: 0.10;
+          z-index: 20;
+        }
+        .watermark-layer img {
+          width: 480px;
+          height: auto;
+          object-fit: contain;
+        }
       </style>
     </head>
     <body>
-      <div class="header">
-        <h2>YAYASAN AL-AMANAH MUKOMUKO — SMPIT AL-KAUTSAR</h2>
-        <h3>LEGER NILAI SUMATIF AKHIR SEMESTER (SAS) ${semActive === 2 ? "GENAP" : "GANJIL"}</h3>
-        <p>Alamat: ${meta?.alamatSekolah || "Jalan Kuku Besi Sukarame"}, Kota Mukomuko, Bengkulu</p>
+      <!-- LAYER WATERMARK -->
+      <div class="watermark-layer">
+        <img src="${logoWatermarkUrl}" alt="Watermark SMPIT Al-Kautsar">
       </div>
-      <div class="meta">
-        <span>Kelas: ${meta?.kelas || kelasWalas} | Fase: ${meta?.fase || "D"}</span>
-        <span>Semester: ${semActive === 2 ? "II (Genap)" : "I (Ganjil)"} | Tahun Pelajaran: ${meta?.tahunPelajaran || "2025/2026"}</span>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th rowspan="2" style="width: 22px;">No</th>
-            <th rowspan="2" style="width: 68px;">NISN</th>
-            <th rowspan="2">Nama Peserta Didik</th>
-            <th colspan="${activeMapels.length}">Nilai Mata Pelajaran</th>
-            <th rowspan="2" style="width: 40px;">Jml</th>
-            <th rowspan="2" style="width: 36px;">Rata</th>
-            <th rowspan="2" style="width: 30px;">Rank</th>
-            <th colspan="3">Absensi</th>
-          </tr>
-          <tr>
-            ${thMapel}
-            <th style="width: 20px;">S</th>
-            <th style="width: 20px;">I</th>
-            <th style="width: 20px;">A</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml}
-        </tbody>
-      </table>
-      <div class="ttd-wrap">
-        <div class="ttd-box">
-          <p style="margin:0;">Mengetahui,</p>
-          <p style="margin:0;">Kepala SMPIT Al-Kautsar</p>
-          <div class="ttd-space-walas"></div>
-          <p style="margin:0; font-weight:bold; text-decoration:underline;">${kepsekNama}</p>
-          <p style="margin:0; font-size:8pt;">${cleanNipyKepsek}</p>
+
+      <!-- LAYER KONTEN UTAMA -->
+      <div class="content-layer">
+        <div class="kop-header">
+          <img src="${logoYayasanUrl}" alt="Logo Yayasan" class="kop-logo-left">
+          <div class="kop-center">
+            <h4>YAYASAN AL-AMANAH MUKOMUKO</h4>
+            <h2>SEKOLAH MENENGAH PERTAMA ISLAM TERPADU</h2>
+            <h1>( SMPIT ) AL-KAUTSAR</h1>
+            <p>FULLDAY DAN BOARDING SCHOOL</p>
+            <p style="font-size: 7.5pt; color: #333;">Alamat: ${meta?.alamatSekolah || "Jl. Kuku Besi Suka Rame Desa Pasar Sebelah Kec. Kota Mukomuko Kab. Mukomuko Bengkulu"}</p>
+          </div>
+          <img src="${logoSmpitUrl}" alt="Logo SMPIT" class="kop-logo-right">
         </div>
-        <div class="ttd-box">
-          <p style="margin:0;">${meta?.tglRapor || "Mukomuko, 19 Desember 2025"}</p>
-          <p style="margin:0;">Wali Kelas ${meta?.kelas || kelasWalas}</p>
-          <div class="ttd-space-kepsek"></div>
-          <p style="margin:0; font-weight:bold; text-decoration:underline;">${namaWalas}</p>
-          <p style="margin:0; font-size:8pt;">${cleanNipyWalas}</p>
+
+        <div class="judul-leger">
+          LEGER NILAI SUMATIF AKHIR SEMESTER (SAS) ${semActive === 2 ? "GENAP" : "GANJIL"}
+        </div>
+
+        <div class="meta">
+          <span>Kelas: ${meta?.kelas || kelasWalas} | Fase: ${meta?.fase || "D"}</span>
+          <span>Semester: ${semActive === 2 ? "II (Genap)" : "I (Ganjil)"} | Tahun Pelajaran: ${meta?.tahunPelajaran || "2025/2026"}</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" style="width: 22px;">No</th>
+              <th rowspan="2" style="width: 68px;">NISN</th>
+              <th rowspan="2">Nama Peserta Didik</th>
+              <th colspan="${activeMapels.length}">Nilai Mata Pelajaran</th>
+              <th rowspan="2" style="width: 40px;">Jml</th>
+              <th rowspan="2" style="width: 36px;">Rata</th>
+              <th rowspan="2" style="width: 30px;">Rank</th>
+              <th colspan="3">Absensi</th>
+            </tr>
+            <tr>
+              ${thMapel}
+              <th style="width: 20px;">S</th>
+              <th style="width: 20px;">I</th>
+              <th style="width: 20px;">A</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+
+        <div class="ttd-wrap">
+          <div class="ttd-box">
+            <p style="margin:0;">Mengetahui,</p>
+            <p style="margin:0;">Kepala SMPIT Al-Kautsar</p>
+            <div class="ttd-space-walas"></div>
+            <p style="margin:0; font-weight:bold; text-decoration:underline;">${kepsekNama}</p>
+            <p style="margin:0; font-size:8pt;">${cleanNipyKepsek}</p>
+          </div>
+          <div class="ttd-box">
+            <p style="margin:0;">${meta?.tglRapor || "Mukomuko, 19 Desember 2025"}</p>
+            <p style="margin:0;">Wali Kelas ${meta?.kelas || kelasWalas}</p>
+            <div class="ttd-space-kepsek"></div>
+            <p style="margin:0; font-weight:bold; text-decoration:underline;">${namaWalas}</p>
+            <p style="margin:0; font-size:8pt;">${cleanNipyWalas}</p>
+          </div>
         </div>
       </div>
+
       <script>
-        window.onload = function() { window.print(); };
+        window.onload = function() {
+          const imgs = Array.from(document.images);
+          Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })))
+            .then(() => { setTimeout(() => window.print(), 150); });
+        };
       </script>
     </body>
     </html>
