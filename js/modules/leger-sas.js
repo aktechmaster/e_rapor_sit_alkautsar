@@ -24,9 +24,14 @@ const MASTER_MAPEL_SAS = [
 ];
 
 const SAS_EDITABLE_COLS = [
-  { key: "s", prop: "sakit", type: "num" },
-  { key: "i", prop: "izin",  type: "num" },
-  { key: "a", prop: "alpa",  type: "num" }
+  { key: "s",   prop: "sakit",       type: "num" },
+  { key: "i",   prop: "izin",        type: "num" },
+  { key: "a",   prop: "alpa",        type: "num" },
+  { key: "ibd", prop: "ibadah",      type: "pred" },
+  { key: "sos", prop: "sosial",      type: "pred" },
+  { key: "mdr", prop: "kemandirian", type: "pred" },
+  { key: "akh", prop: "akhlak",      type: "pred" },
+  { key: "kpb", prop: "kepribadian", type: "pred" }
 ];
 
 function getTingkatNumberSAS(kelasStr) {
@@ -50,11 +55,11 @@ function updateSaveBadgeSAS() {
 
   const count = LEGER_SAS_DIRTY_ROWS.size;
   if (count > 0) {
-    lbl.innerText = `Simpan Kehadiran (${count} Siswa)`;
+    lbl.innerText = `Simpan Perubahan (${count} Siswa)`;
     btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
     btn.classList.add("bg-amber-600", "hover:bg-amber-700", "ring-2", "ring-amber-300");
   } else {
-    lbl.innerText = "Simpan Data Kehadiran";
+    lbl.innerText = "Simpan Perubahan Leger";
     btn.classList.remove("bg-amber-600", "hover:bg-amber-700", "ring-2", "ring-amber-300");
     btn.classList.add("bg-indigo-600", "hover:bg-indigo-700");
   }
@@ -80,7 +85,7 @@ async function loadLegerSAS(forceRefresh = false) {
   if (tbody) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="30" class="p-8 text-center text-gray-500 font-medium italic">
+        <td colspan="35" class="p-8 text-center text-gray-500 font-medium italic">
           <i class="fa-solid fa-spinner fa-spin text-emerald-600 text-xl mb-2 block"></i>
           Sedang mengambil data Leger SAS ${semActive} Kelas ${kelasWalas}...
         </td>
@@ -107,7 +112,7 @@ async function loadLegerSAS(forceRefresh = false) {
     if (tbody) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="30" class="p-6 text-center text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-lg">
+          <td colspan="35" class="p-6 text-center text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-lg">
             <i class="fa-solid fa-triangle-exclamation text-lg mb-1 block"></i>
             Gagal memuat data: ${res?.message || "Terjadi kesalahan koneksi ke server."}
           </td>
@@ -161,27 +166,41 @@ function renderLegerSASTable() {
     <th class="p-2 border-r w-12 text-center bg-emerald-100 font-bold">JML</th>
     <th class="p-2 border-r w-12 text-center bg-emerald-100 font-bold">RATA</th>
     <th class="p-2 border-r w-12 text-center bg-amber-200 font-bold">RNK</th>
-    <th class="p-2 border-r w-11 text-center bg-rose-100 text-rose-900">S</th>
-    <th class="p-2 border-r w-11 text-center bg-rose-100 text-rose-900">I</th>
-    <th class="p-2 border-r w-11 text-center bg-rose-100 text-rose-900">A</th>
+    <th class="p-2 border-r w-11 text-center bg-rose-100 text-rose-900" title="Sakit">S</th>
+    <th class="p-2 border-r w-11 text-center bg-rose-100 text-rose-900" title="Izin">I</th>
+    <th class="p-2 border-r w-11 text-center bg-rose-100 text-rose-900" title="Tanpa Keterangan">A</th>
+    <th class="p-2 border-r w-12 text-center bg-amber-100 text-amber-900" title="Ibadah">IBD</th>
+    <th class="p-2 border-r w-12 text-center bg-amber-100 text-amber-900" title="Sosial">SOS</th>
+    <th class="p-2 border-r w-12 text-center bg-amber-100 text-amber-900" title="Kemandirian">MDR</th>
+    <th class="p-2 border-r w-12 text-center bg-amber-100 text-amber-900" title="Akhlak">AKH</th>
+    <th class="p-2 border-r w-12 text-center bg-amber-100 text-amber-900" title="Kepribadian">KPB</th>
   `;
   theadRow.innerHTML = headerHtml;
 
   // Body Tabel
   tbody.innerHTML = "";
   if (!data || !Array.isArray(data) || data.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="30" class="p-4 text-center text-gray-400">Tidak ada data siswa ditemukan.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="35" class="p-4 text-center text-gray-400">Tidak ada data siswa ditemukan.</td></tr>`;
     return;
   }
 
-  const inputClass = "w-full h-8 px-1 bg-transparent text-center font-medium text-rose-900 focus:outline-none focus:bg-white focus:ring-inset focus:ring-2 focus:ring-indigo-500 text-xs transition-colors";
+  const numInputClass  = "w-full h-8 px-1 bg-transparent text-center font-medium text-rose-900 focus:outline-none focus:bg-white focus:ring-inset focus:ring-2 focus:ring-indigo-500 text-xs transition-colors";
+  const predInputClass = "w-full h-8 px-1 bg-transparent text-center font-bold uppercase text-amber-900 focus:outline-none focus:bg-white focus:ring-inset focus:ring-2 focus:ring-indigo-500 text-xs transition-colors";
 
   data.forEach((student, idx) => {
-    const sVal = student.sakit !== undefined && student.sakit !== null && student.sakit !== "" ? String(student.sakit) : "0";
-    const iVal = student.izin  !== undefined && student.izin  !== null && student.izin  !== "" ? String(student.izin)  : "0";
-    const aVal = student.alpa  !== undefined && student.alpa  !== null && student.alpa  !== "" ? String(student.alpa)  : "0";
+    const sVal   = student.sakit !== undefined && student.sakit !== null && student.sakit !== "" ? String(student.sakit) : "0";
+    const iVal   = student.izin  !== undefined && student.izin  !== null && student.izin  !== "" ? String(student.izin)  : "0";
+    const aVal   = student.alpa  !== undefined && student.alpa  !== null && student.alpa  !== "" ? String(student.alpa)  : "0";
+    const ibdVal = String(student.ibadah || "").trim().toUpperCase();
+    const sosVal = String(student.sosial || "").trim().toUpperCase();
+    const mdrVal = String(student.kemandirian || "").trim().toUpperCase();
+    const akhVal = String(student.akhlak || "").trim().toUpperCase();
+    const kpbVal = String(student.kepribadian || "").trim().toUpperCase();
 
-    LEGER_SAS_ORIGINAL_SNAPSHOT[idx] = { s: sVal, i: iVal, a: aVal };
+    LEGER_SAS_ORIGINAL_SNAPSHOT[idx] = {
+      s: sVal, i: iVal, a: aVal,
+      ibd: ibdVal, sos: sosVal, mdr: mdrVal, akh: akhVal, kpb: kpbVal
+    };
 
     const tr = document.createElement("tr");
     tr.className = "hover:bg-slate-50 border-b border-gray-200 h-8 text-xs";
@@ -217,17 +236,42 @@ function renderLegerSASTable() {
       <td class="p-0 border-r bg-rose-50/40 text-center align-middle">
         <input type="text" inputmode="numeric" maxlength="3" id="sas-s-${idx}" value="${sVal}"
           data-grid-cell="1" data-vrow="${idx}" data-gcol="0" data-didx="${idx}" data-key="s" data-prop="sakit" data-ctype="num"
-          class="${inputClass}">
+          class="${numInputClass}">
       </td>
       <td class="p-0 border-r bg-rose-50/40 text-center align-middle">
         <input type="text" inputmode="numeric" maxlength="3" id="sas-i-${idx}" value="${iVal}"
           data-grid-cell="1" data-vrow="${idx}" data-gcol="1" data-didx="${idx}" data-key="i" data-prop="izin" data-ctype="num"
-          class="${inputClass}">
+          class="${numInputClass}">
       </td>
       <td class="p-0 border-r bg-rose-50/40 text-center align-middle">
         <input type="text" inputmode="numeric" maxlength="3" id="sas-a-${idx}" value="${aVal}"
           data-grid-cell="1" data-vrow="${idx}" data-gcol="2" data-didx="${idx}" data-key="a" data-prop="alpa" data-ctype="num"
-          class="${inputClass}">
+          class="${numInputClass}">
+      </td>
+      <td class="p-0 border-r bg-amber-50/40 text-center align-middle">
+        <input type="text" maxlength="2" id="sas-ibd-${idx}" value="${ibdVal}"
+          data-grid-cell="1" data-vrow="${idx}" data-gcol="3" data-didx="${idx}" data-key="ibd" data-prop="ibadah" data-ctype="pred"
+          class="${predInputClass}">
+      </td>
+      <td class="p-0 border-r bg-amber-50/40 text-center align-middle">
+        <input type="text" maxlength="2" id="sas-sos-${idx}" value="${sosVal}"
+          data-grid-cell="1" data-vrow="${idx}" data-gcol="4" data-didx="${idx}" data-key="sos" data-prop="sosial" data-ctype="pred"
+          class="${predInputClass}">
+      </td>
+      <td class="p-0 border-r bg-amber-50/40 text-center align-middle">
+        <input type="text" maxlength="2" id="sas-mdr-${idx}" value="${mdrVal}"
+          data-grid-cell="1" data-vrow="${idx}" data-gcol="5" data-didx="${idx}" data-key="mdr" data-prop="kemandirian" data-ctype="pred"
+          class="${predInputClass}">
+      </td>
+      <td class="p-0 border-r bg-amber-50/40 text-center align-middle">
+        <input type="text" maxlength="2" id="sas-akh-${idx}" value="${akhVal}"
+          data-grid-cell="1" data-vrow="${idx}" data-gcol="6" data-didx="${idx}" data-key="akh" data-prop="akhlak" data-ctype="pred"
+          class="${predInputClass}">
+      </td>
+      <td class="p-0 border-r bg-amber-50/40 text-center align-middle">
+        <input type="text" maxlength="2" id="sas-kpb-${idx}" value="${kpbVal}"
+          data-grid-cell="1" data-vrow="${idx}" data-gcol="7" data-didx="${idx}" data-key="kpb" data-prop="kepribadian" data-ctype="pred"
+          class="${predInputClass}">
       </td>
     `;
 
@@ -235,7 +279,7 @@ function renderLegerSASTable() {
     tbody.appendChild(tr);
   });
 
-  // Aktifkan Mesin Grid Spreadsheet (Blok multi-sel, Delete massal -> 0, Paste Excel, Navigasi Panah)
+  // Aktifkan Mesin Grid Spreadsheet (Blok multi-sel, Delete massal, Paste Excel, Navigasi Panah)
   attachSpreadsheetGrid({
     tbody: tbody,
     totalRows: data.length,
@@ -244,11 +288,18 @@ function renderLegerSASTable() {
       const idx = Number(input.dataset.didx);
       const key = input.dataset.key;
       const prop = input.dataset.prop;
+      const ctype = input.dataset.ctype;
 
-      CURRENT_LEGER_SAS_DATA.data[idx][prop] = newVal !== "" ? Number(newVal) : 0;
+      if (ctype === "num") {
+        CURRENT_LEGER_SAS_DATA.data[idx][prop] = newVal !== "" ? Number(newVal) : 0;
+      } else {
+        const cleanUpper = String(newVal || "").trim().toUpperCase();
+        input.value = cleanUpper;
+        CURRENT_LEGER_SAS_DATA.data[idx][prop] = cleanUpper;
+      }
 
-      const origVal = LEGER_SAS_ORIGINAL_SNAPSHOT[idx]?.[key] ?? "0";
-      if (newVal !== origVal) {
+      const origVal = LEGER_SAS_ORIGINAL_SNAPSHOT[idx]?.[key] ?? "";
+      if (input.value !== origVal) {
         input.classList.add("bg-yellow-100");
       } else {
         input.classList.remove("bg-yellow-100");
@@ -258,7 +309,8 @@ function renderLegerSASTable() {
       let rowModified = false;
       rowInputs.forEach(inp => {
         const k = inp.dataset.key;
-        if (inp.value !== (LEGER_SAS_ORIGINAL_SNAPSHOT[idx]?.[k] ?? "0")) {
+        const defFallback = inp.dataset.ctype === "num" ? "0" : "";
+        if (inp.value !== (LEGER_SAS_ORIGINAL_SNAPSHOT[idx]?.[k] ?? defFallback)) {
           rowModified = true;
         }
       });
@@ -281,7 +333,7 @@ async function saveAllLegerSAS() {
 
   const btn = document.getElementById("btn-save-leger-sas");
   const lbl = document.getElementById("lbl-btn-save-sas");
-  const oldText = lbl ? lbl.innerText : "Simpan Data Kehadiran";
+  const oldText = lbl ? lbl.innerText : "Simpan Perubahan Leger";
   if (btn) btn.disabled = true;
   if (lbl) lbl.innerText = "Menyimpan...";
 
@@ -290,15 +342,44 @@ async function saveAllLegerSAS() {
   const spreadsheetId = CONFIG.RAPOR_SAS_DB[semActive][kelasWalas];
 
   const payload = CURRENT_LEGER_SAS_DATA.data.map((student, idx) => {
-    const sEl = document.getElementById(`sas-s-${idx}`);
-    const iEl = document.getElementById(`sas-i-${idx}`);
-    const aEl = document.getElementById(`sas-a-${idx}`);
+    const sEl   = document.getElementById(`sas-s-${idx}`);
+    const iEl   = document.getElementById(`sas-i-${idx}`);
+    const aEl   = document.getElementById(`sas-a-${idx}`);
+    const ibdEl = document.getElementById(`sas-ibd-${idx}`);
+    const sosEl = document.getElementById(`sas-sos-${idx}`);
+    const mdrEl = document.getElementById(`sas-mdr-${idx}`);
+    const akhEl = document.getElementById(`sas-akh-${idx}`);
+    const kpbEl = document.getElementById(`sas-kpb-${idx}`);
+
+    const sVal   = sEl && sEl.value !== "" ? Number(sEl.value) : 0;
+    const iVal   = iEl && iEl.value !== "" ? Number(iEl.value) : 0;
+    const aVal   = aEl && aEl.value !== "" ? Number(aEl.value) : 0;
+    const ibdVal = ibdEl ? ibdEl.value.trim().toUpperCase() : "";
+    const sosVal = sosEl ? sosEl.value.trim().toUpperCase() : "";
+    const mdrVal = mdrEl ? mdrEl.value.trim().toUpperCase() : "";
+    const akhVal = akhEl ? akhEl.value.trim().toUpperCase() : "";
+    const kpbVal = kpbEl ? kpbEl.value.trim().toUpperCase() : "";
+
+    student.sakit       = sVal;
+    student.izin        = iVal;
+    student.alpa        = aVal;
+    student.ibadah      = ibdVal;
+    student.sosial      = sosVal;
+    student.kemandirian = mdrVal;
+    student.akhlak      = akhVal;
+    student.kepribadian = kpbVal;
+
     return {
       id: student.nisn || "",
       nama: student.nama,
-      s: sEl && sEl.value !== "" ? Number(sEl.value) : 0,
-      i: iEl && iEl.value !== "" ? Number(iEl.value) : 0,
-      a: aEl && aEl.value !== "" ? Number(aEl.value) : 0
+      s: sVal,
+      i: iVal,
+      a: aVal,
+      ibadah: ibdVal,
+      sosial: sosVal,
+      kemandirian: mdrVal,
+      akhlak: akhVal,
+      kepribadian: kpbVal
     };
   });
 
@@ -313,8 +394,9 @@ async function saveAllLegerSAS() {
   if (res && res.status === "success") {
     const cacheKey = `${semActive}_${kelasWalas}`;
     LEGER_SAS_CACHE[cacheKey] = CURRENT_LEGER_SAS_DATA;
+    sessionStorage.setItem(`ERAPOR_LEGER_SAS_${cacheKey}`, JSON.stringify(CURRENT_LEGER_SAS_DATA));
     renderLegerSASTable();
-    alert("Berhasil menyimpan data kehadiran SAS.");
+    alert("Berhasil menyimpan data kehadiran, sikap & akhlak SAS.");
   } else {
     if (lbl) lbl.innerText = oldText;
     alert("Gagal menyimpan: " + (res?.message || "Kesalahan jaringan."));
@@ -355,7 +437,7 @@ function cetakLegerSAS() {
 
   let thMapel = "";
   activeMapels.forEach(mp => {
-    thMapel += `<th style="width: 36px;">${mp.short}</th>`;
+    thMapel += `<th style="width: 31px;">${mp.short}</th>`;
   });
 
   let rowsHtml = "";
@@ -390,6 +472,11 @@ function cetakLegerSAS() {
         <td class="tc">${student.sakit ?? 0}</td>
         <td class="tc">${student.izin ?? 0}</td>
         <td class="tc">${student.alpa ?? 0}</td>
+        <td class="tc bold">${student.ibadah || "-"}</td>
+        <td class="tc bold">${student.sosial || "-"}</td>
+        <td class="tc bold">${student.kemandirian || "-"}</td>
+        <td class="tc bold">${student.akhlak || "-"}</td>
+        <td class="tc bold">${student.kepribadian || "-"}</td>
       </tr>
     `;
   });
@@ -402,10 +489,10 @@ function cetakLegerSAS() {
       <meta charset="UTF-8">
       <title>Cetak Leger SAS ${semActive} - ${meta?.kelas || kelasWalas}</title>
       <style>
-        @page { size: 330.2mm 215.9mm; margin: 10mm 12mm; }
+        @page { size: 330.2mm 215.9mm; margin: 10mm 10mm; }
         body {
           font-family: 'Times New Roman', Times, serif;
-          font-size: 8.5pt;
+          font-size: 8pt;
           color: #000;
           margin: 0;
           padding: 0;
@@ -416,10 +503,9 @@ function cetakLegerSAS() {
         .content-layer {
           position: relative;
           z-index: 10;
-          max-width: 285mm;
+          max-width: 306mm;
           margin: 0 auto;
         }
-        /* KOP SURAT */
         .kop-header {
           display: flex;
           align-items: center;
@@ -428,23 +514,9 @@ function cetakLegerSAS() {
           padding-bottom: 6px;
           margin-bottom: 8px;
         }
-        .kop-logo-left {
-          width: 72px;
-          height: 72px;
-          object-fit: contain;
-          flex-shrink: 0;
-        }
-        .kop-logo-right {
-          width: 64px;
-          height: 64px;
-          object-fit: contain;
-          flex-shrink: 0;
-        }
-        .kop-center {
-          text-align: center;
-          flex: 1;
-          padding: 0 12px;
-        }
+        .kop-logo-left { width: 70px; height: 70px; object-fit: contain; flex-shrink: 0; }
+        .kop-logo-right { width: 62px; height: 62px; object-fit: contain; flex-shrink: 0; }
+        .kop-center { text-align: center; flex: 1; padding: 0 12px; }
         .kop-center h4 { margin: 0; font-size: 9.5pt; text-transform: uppercase; letter-spacing: 0.5px; }
         .kop-center h2 { margin: 1px 0; font-size: 11pt; text-transform: uppercase; letter-spacing: 0.5px; }
         .kop-center h1 { margin: 1px 0; font-size: 13pt; font-weight: 900; text-transform: uppercase; }
@@ -458,18 +530,16 @@ function cetakLegerSAS() {
           margin: 4px 0 8px 0;
         }
         .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; font-size: 9pt; }
-
-        /* TABEL PROPORSIONAL DI TENGAH HALAMAN */
         table {
           width: 100%;
           table-layout: fixed;
           border-collapse: collapse;
-          font-size: 8.5pt;
+          font-size: 7.8pt;
           background: transparent;
         }
         th, td {
           border: 1px solid #000;
-          padding: 3px 4px;
+          padding: 2.5px 2px;
           overflow: hidden;
         }
         th {
@@ -480,17 +550,15 @@ function cetakLegerSAS() {
         .col-nama {
           white-space: nowrap;
           text-overflow: ellipsis;
-          padding-left: 6px;
+          padding-left: 5px;
         }
         .tc { text-align: center; }
         .tl { text-align: left; }
         .bold { font-weight: bold; }
         .ttd-wrap { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 20px; font-size: 9pt; page-break-inside: avoid; }
         .ttd-box { text-align: center; width: 240px; }
-        .ttd-space-walas { height: 56px; }
-        .ttd-space-kepsek { height: 42px; }
-
-        /* WATERMARK BACKGROUND */
+        .ttd-space-walas { height: 54px; }
+        .ttd-space-kepsek { height: 40px; }
         .watermark-layer {
           position: fixed;
           inset: 0;
@@ -501,20 +569,13 @@ function cetakLegerSAS() {
           opacity: 0.10;
           z-index: 20;
         }
-        .watermark-layer img {
-          width: 480px;
-          height: auto;
-          object-fit: contain;
-        }
+        .watermark-layer img { width: 480px; height: auto; object-fit: contain; }
       </style>
     </head>
     <body>
-      <!-- LAYER WATERMARK -->
       <div class="watermark-layer">
         <img src="${logoWatermarkUrl}" alt="Watermark SMPIT Al-Kautsar">
       </div>
-
-      <!-- LAYER KONTEN UTAMA -->
       <div class="content-layer">
         <div class="kop-header">
           <img src="${logoYayasanUrl}" alt="Logo Yayasan" class="kop-logo-left">
@@ -534,26 +595,32 @@ function cetakLegerSAS() {
 
         <div class="meta">
           <span>Kelas: ${meta?.kelas || kelasWalas} | Fase: ${meta?.fase || "D"}</span>
-          <span>Semester: ${semActive === 2 ? "II (Genap)" : "I (Ganjil)"} | Tahun Pelajaran: ${meta?.tahunPelajaran || "2025/2026"}</span>
+          <span>Semester: ${semActive === 2 ? "II (Genap)" : "I (Ganjil)"} | Tahun Pelajaran: ${meta?.tahunPelajaran || "2026/2027"}</span>
         </div>
 
         <table>
           <thead>
             <tr>
-              <th rowspan="2" style="width: 26px;">No</th>
-              <th rowspan="2" style="width: 78px;">NISN</th>
-              <th rowspan="2" style="width: 210px;">Nama Peserta Didik</th>
+              <th rowspan="2" style="width: 24px;">No</th>
+              <th rowspan="2" style="width: 72px;">NISN</th>
+              <th rowspan="2" style="width: 185px;">Nama Peserta Didik</th>
               <th colspan="${activeMapels.length}">Nilai Mata Pelajaran</th>
-              <th rowspan="2" style="width: 46px;">Jml</th>
-              <th rowspan="2" style="width: 44px;">Rata</th>
-              <th rowspan="2" style="width: 36px;">Rank</th>
-              <th colspan="3" style="width: 72px;">Absensi</th>
+              <th rowspan="2" style="width: 42px;">Jml</th>
+              <th rowspan="2" style="width: 40px;">Rata</th>
+              <th rowspan="2" style="width: 32px;">Rank</th>
+              <th colspan="3" style="width: 63px;">Absensi</th>
+              <th colspan="5" style="width: 125px;">Sikap & Akhlak</th>
             </tr>
             <tr>
               ${thMapel}
-              <th style="width: 24px;">S</th>
-              <th style="width: 24px;">I</th>
-              <th style="width: 24px;">A</th>
+              <th style="width: 21px;">S</th>
+              <th style="width: 21px;">I</th>
+              <th style="width: 21px;">A</th>
+              <th style="width: 25px;">IBD</th>
+              <th style="width: 25px;">SOS</th>
+              <th style="width: 25px;">MDR</th>
+              <th style="width: 25px;">AKH</th>
+              <th style="width: 25px;">KPB</th>
             </tr>
           </thead>
           <tbody>
@@ -570,7 +637,7 @@ function cetakLegerSAS() {
             <p style="margin:0; font-size:8pt;">${cleanNipyKepsek}</p>
           </div>
           <div class="ttd-box">
-            <p style="margin:0;">${meta?.tglRapor || "Mukomuko, 19 Desember 2025"}</p>
+            <p style="margin:0;">${meta?.tglRapor || "Mukomuko, 18 Desember 2026"}</p>
             <p style="margin:0;">Wali Kelas ${meta?.kelas || kelasWalas}</p>
             <div class="ttd-space-kepsek"></div>
             <p style="margin:0; font-weight:bold; text-decoration:underline;">${namaWalas}</p>
