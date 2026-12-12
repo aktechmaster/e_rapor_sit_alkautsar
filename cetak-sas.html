@@ -270,13 +270,13 @@
   </div>
 
   <!-- ====================================================================== -->
-  <!-- HALAMAN 2: SISA MAPEL, EKSKUL, ABSENSI & CATATAN MENYATU, KEPUTUSAN, TTD -->
+  <!-- HALAMAN 2: SISA MAPEL, EKSKUL, SIKAP, ABSENSI & CATATAN, KEPUTUSAN, TTD -->
   <!-- ====================================================================== -->
   <div id="sas-page-2" class="sas-sheet-page relative bg-white p-6 mx-auto border border-gray-300 shadow-lg text-black overflow-hidden">
     <div class="relative z-10">
 
       <!-- LANJUTAN TABEL NILAI (KOTAK SERAGAM SAMA PERSIS DENGAN HALAMAN 1) -->
-      <table id="sas-table-nilai-p2" class="w-full border-collapse border border-black text-[10.5px] mb-5">
+      <table id="sas-table-nilai-p2" class="w-full border-collapse border border-black text-[10.5px] mb-4">
         <thead>
           <tr class="bg-[#d9d9d9] text-center font-bold">
             <th class="border border-black py-1.5 px-1 w-9">No</th>
@@ -301,7 +301,7 @@
         <tbody id="sas-tbody-ekstra"></tbody>
       </table>
 
-      <!-- PENGEMBANGAN DIRI & SIKAP SERTA AKHLAK & KEPRIBADIAN (DI BAWAH TABEL EKSTRA) -->
+      <!-- PENGEMBANGAN DIRI & SIKAP SERTA AKHLAK & KEPRIBADIAN -->
       <div class="grid grid-cols-12 gap-3 mb-3 text-[10.5px] items-start">
         <!-- KIRI: PENGEMBANGAN DIRI & SIKAP -->
         <div class="col-span-7">
@@ -356,20 +356,45 @@
         </div>
       </div>
 
+      <!-- KETIDAKHADIRAN & CATATAN WALI KELAS (MENYATU DALAM 1 TABEL) -->
+      <table class="w-full border-collapse border border-black text-[10.5px] mb-4">
+        <thead>
+          <tr class="bg-[#d9d9d9] font-bold">
+            <th class="border border-black py-1 px-2 text-center w-[33%]" colspan="2">Ketidakhadiran</th>
+            <th class="border border-black py-1 px-2 text-left">Catatan :</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border border-black py-1 px-2">Sakit</td>
+            <td class="border border-black py-1 px-2 text-center w-16" id="sas-abs-s">0 hari</td>
+            <td rowspan="3" class="border border-black p-2 align-middle text-left leading-relaxed" id="sas-catatan-walas">-</td>
+          </tr>
+          <tr>
+            <td class="border border-black py-1 px-2">Izin</td>
+            <td class="border border-black py-1 px-2 text-center" id="sas-abs-i">0 hari</td>
+          </tr>
+          <tr>
+            <td class="border border-black py-1 px-2">Tanpa Keterangan</td>
+            <td class="border border-black py-1 px-2 text-center" id="sas-abs-a">0 hari</td>
+          </tr>
+        </tbody>
+      </table>
+
       <!-- KOTAK KEPUTUSAN KENAIKAN KELAS / KELULUSAN (KHUSUS SAS 2 / GENAP) -->
-      <div id="sas-keputusan-box" class="hidden border border-black p-2.5 mb-5 bg-gray-50 text-[10.5px]">
+      <div id="sas-keputusan-box" class="hidden border border-black p-2 mb-4 bg-gray-50 text-[10.5px]">
         <p class="font-bold underline mb-1">Keputusan :</p>
         <p id="sas-keputusan-text">Berdasarkan pencapaian seluruh kompetensi pada Semester I dan Semester II, peserta didik ditetapkan: <strong>Naik ke Kelas IX (Sembilan)</strong>.</p>
       </div>
 
       <!-- BLOK TANDA TANGAN PIRAMIDA (ORANG TUA KIRI, WALI KELAS KANAN, KEPSEK TENGAH BAWAH) -->
-      <div class="text-[10.5px] mt-6 px-4">
+      <div class="text-[10.5px] mt-4 px-4">
         <div class="flex justify-between items-start">
           <!-- KIRI: ORANG TUA / WALI MURID -->
           <div class="text-center w-60">
             <p class="mb-0.5 opacity-0">.</p>
             <p>Orang Tua/Wali murid</p>
-            <div class="h-20"></div>
+            <div class="h-16"></div>
             <p><span id="sas-ttd-ortu" class="inline-block border-b border-black leading-tight pb-[1px]">( .................................... )</span></p>
           </div>
 
@@ -377,17 +402,17 @@
           <div class="text-center w-64">
             <p id="sas-ttd-tgl" class="mb-0.5">Mukomuko, 18 Desember 2026</p>
             <p>Wali Kelas <span id="sas-ttd-kelas">-</span></p>
-            <div class="h-20"></div>
+            <div class="h-16"></div>
             <p><span id="sas-ttd-walas" class="inline-block border-b border-black leading-tight pb-[1px]">-</span></p>
             <p class="text-[10px] mt-0.5" id="sas-ttd-walas-nipy"></p>
           </div>
         </div>
 
         <!-- TENGAH BAWAH: MENGETAHUI, KEPALA SEKOLAH -->
-        <div class="text-center w-64 mx-auto mt-3">
+        <div class="text-center w-64 mx-auto mt-2">
           <p>Mengetahui,</p>
           <p>Kepala Sekolah</p>
-          <div class="h-16"></div>
+          <div class="h-14"></div>
           <p><span id="sas-ttd-kepsek" class="font-bold inline-block border-b border-black leading-tight pb-[1px]">Warto, S.Pd.I., M.Pd., Gr</span></p>
           <p class="text-[10px] mt-0.5" id="sas-ttd-kepsek-nipy">NIPY. 141981071801014</p>
         </div>
