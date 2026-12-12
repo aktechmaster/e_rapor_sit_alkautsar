@@ -323,7 +323,7 @@ async function saveAllLegerSAS() {
 
 // ====================================================
 // CETAK LEGER SAS LANDSCAPE F4 / A4
-// (DENGAN KOP LOGO YAYASAN, LOGO SMPIT & WATERMARK)
+// (KOP LOGO YAYASAN, LOGO SMPIT, WATERMARK & LEBAR PROPORSIONAL)
 // ====================================================
 function cetakLegerSAS() {
   if (!CURRENT_LEGER_SAS_DATA || CURRENT_LEGER_SAS_DATA.status !== "success") {
@@ -349,14 +349,13 @@ function cetakLegerSAS() {
     ? `NIPY. ${String(meta.nipyKepsek).replace(/^NIPY\.?\s*/i, "")}`
     : "NIPY. 141981071801014";
 
-  // Resolusi URL Absolut agar gambar terbaca di jendela about:blank
   const logoYayasanUrl   = new URL("pictures/logoyayasan.png", window.location.href).href;
   const logoSmpitUrl     = new URL("pictures/logosmpit.png", window.location.href).href;
   const logoWatermarkUrl = new URL("pictures/LOGO SMPIT AL-KAUTSAR.png", window.location.href).href;
 
   let thMapel = "";
   activeMapels.forEach(mp => {
-    thMapel += `<th style="width: 26px;">${mp.short}</th>`;
+    thMapel += `<th style="width: 36px;">${mp.short}</th>`;
   });
 
   let rowsHtml = "";
@@ -383,7 +382,7 @@ function cetakLegerSAS() {
       <tr>
         <td class="tc">${idx + 1}</td>
         <td class="tc">${student.nisn || "-"}</td>
-        <td class="tl" style="white-space: nowrap;">${student.nama}</td>
+        <td class="tl col-nama">${student.nama}</td>
         ${tdScores}
         <td class="tc bold">${totalStr}</td>
         <td class="tc bold">${avgStr}</td>
@@ -417,8 +416,10 @@ function cetakLegerSAS() {
         .content-layer {
           position: relative;
           z-index: 10;
+          max-width: 285mm;
+          margin: 0 auto;
         }
-        /* KOP SURAT DENGAN LOGO KIRI & KANAN */
+        /* KOP SURAT */
         .kop-header {
           display: flex;
           align-items: center;
@@ -457,18 +458,39 @@ function cetakLegerSAS() {
           margin: 4px 0 8px 0;
         }
         .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; font-size: 9pt; }
-        table { width: 100%; border-collapse: collapse; font-size: 8pt; background: transparent; }
-        th, td { border: 1px solid #000; padding: 2.5px 3px; }
-        th { background-color: rgba(240, 240, 240, 0.85); font-weight: bold; text-align: center; }
+
+        /* TABEL PROPORSIONAL DI TENGAH HALAMAN */
+        table {
+          width: 100%;
+          table-layout: fixed;
+          border-collapse: collapse;
+          font-size: 8.5pt;
+          background: transparent;
+        }
+        th, td {
+          border: 1px solid #000;
+          padding: 3px 4px;
+          overflow: hidden;
+        }
+        th {
+          background-color: rgba(240, 240, 240, 0.85);
+          font-weight: bold;
+          text-align: center;
+        }
+        .col-nama {
+          white-space: nowrap;
+          text-overflow: ellipsis;
+          padding-left: 6px;
+        }
         .tc { text-align: center; }
         .tl { text-align: left; }
         .bold { font-weight: bold; }
-        .ttd-wrap { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 30px; font-size: 9pt; page-break-inside: avoid; }
+        .ttd-wrap { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 20px; font-size: 9pt; page-break-inside: avoid; }
         .ttd-box { text-align: center; width: 240px; }
         .ttd-space-walas { height: 56px; }
         .ttd-space-kepsek { height: 42px; }
 
-        /* WATERMARK BACKGROUND (UKURAN SAMA DENGAN RAPOR SAS: 480PX, OPACITY 0.10) */
+        /* WATERMARK BACKGROUND */
         .watermark-layer {
           position: fixed;
           inset: 0;
@@ -518,20 +540,20 @@ function cetakLegerSAS() {
         <table>
           <thead>
             <tr>
-              <th rowspan="2" style="width: 22px;">No</th>
-              <th rowspan="2" style="width: 68px;">NISN</th>
-              <th rowspan="2">Nama Peserta Didik</th>
+              <th rowspan="2" style="width: 26px;">No</th>
+              <th rowspan="2" style="width: 78px;">NISN</th>
+              <th rowspan="2" style="width: 210px;">Nama Peserta Didik</th>
               <th colspan="${activeMapels.length}">Nilai Mata Pelajaran</th>
-              <th rowspan="2" style="width: 40px;">Jml</th>
-              <th rowspan="2" style="width: 36px;">Rata</th>
-              <th rowspan="2" style="width: 30px;">Rank</th>
-              <th colspan="3">Absensi</th>
+              <th rowspan="2" style="width: 46px;">Jml</th>
+              <th rowspan="2" style="width: 44px;">Rata</th>
+              <th rowspan="2" style="width: 36px;">Rank</th>
+              <th colspan="3" style="width: 72px;">Absensi</th>
             </tr>
             <tr>
               ${thMapel}
-              <th style="width: 20px;">S</th>
-              <th style="width: 20px;">I</th>
-              <th style="width: 20px;">A</th>
+              <th style="width: 24px;">S</th>
+              <th style="width: 24px;">I</th>
+              <th style="width: 24px;">A</th>
             </tr>
           </thead>
           <tbody>
