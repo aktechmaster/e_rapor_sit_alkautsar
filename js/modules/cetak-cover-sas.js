@@ -117,9 +117,20 @@ function renderCoverSAS(siswaIndex) {
   const student = CURRENT_LEGER_SAS_DATA.data[siswaIndex];
   if (!student) return;
 
+  const hasNisn = student.nisn && student.nisn !== "-";
+  const hasNis  = student.nis && student.nis !== "-";
+
+  const nisnNisCover = (hasNisn && hasNis)
+    ? `${student.nisn} / ${student.nis}`
+    : (hasNisn ? student.nisn : (hasNis ? student.nis : "-"));
+
+  const nisnNisIdentitas = (hasNisn && hasNis)
+    ? `${student.nisn}   / ${student.nis}`
+    : (hasNisn ? student.nisn : (hasNis ? student.nis : "-"));
+
   // LEMBAR 1: SAMPUL DEPAN
   document.getElementById("cov-nama-siswa").innerText = student.nama || "-";
-  document.getElementById("cov-nisn-siswa").innerText = student.nisn || "-";
+  document.getElementById("cov-nisn-siswa").innerText = nisnNisCover;
 
   // LEMBAR 2: IDENTITAS SEKOLAH
   document.getElementById("cov-sek-nama").innerText = meta.namaSekolah || "SMP IT AL-KAUTSAR";
@@ -134,12 +145,8 @@ function renderCoverSAS(siswaIndex) {
   document.getElementById("cov-sek-email").innerText = meta.email || "smpitalkautsarmm@gmail.com";
 
   // LEMBAR 3: IDENTITAS PESERTA DIDIK
-  const nisnNisCombined = (student.nisn && student.nisn !== "-" && student.nis && student.nis !== "-")
-    ? `${student.nisn}   / ${student.nis}`
-    : (student.nisn || student.nis || "-");
-
   document.getElementById("cov-id-nama").innerText = student.nama || "-";
-  document.getElementById("cov-id-nisn-nis").innerText = nisnNisCombined;
+  document.getElementById("cov-id-nisn-nis").innerText = nisnNisIdentitas;
   document.getElementById("cov-id-ttl").innerText = student.ttl || "-";
   document.getElementById("cov-id-jk").innerText = student.jk || "-";
   document.getElementById("cov-id-agama").innerText = student.agama || "Islam";
